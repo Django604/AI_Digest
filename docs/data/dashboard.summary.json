@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-24T09:06:12",
-  "reportDate": "2026-12-23",
-  "reportDateLabel": "2026-12-23",
+  "generatedAt": "2026-12-25T09:06:45",
+  "reportDate": "2026-12-24",
+  "reportDateLabel": "2026-12-24",
   "inputs": {
     "workbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_xsai.xlsm",
     "workbookName": "NEV+ICE_xsai.xlsm",
-    "workbookModifiedAt": "2026-12-24T09:06:04",
+    "workbookModifiedAt": "2026-12-25T09:06:35",
     "arrivalWorkbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_ldai.xlsm",
     "arrivalWorkbookName": "NEV+ICE_ldai.xlsm",
-    "arrivalWorkbookModifiedAt": "2026-12-24T09:06:09"
+    "arrivalWorkbookModifiedAt": "2026-12-25T09:06:41"
   },
   "outputs": {
     "dashboardJson": "D:/WorkCode/AI_Digest/docs/data/dashboard.json",
