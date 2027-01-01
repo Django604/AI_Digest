@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import argparse
+import errno
+import hashlib
+import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from io import BytesIO
 from pathlib import Path
 from typing import Callable
 
@@ -30,10 +35,15 @@ from scripts.build_dashboard import (  # noqa: E402
     build_payload,
     build_run_summary,
     coerce_date,
+    load_arrival_daily_sheet,
+    month_dates,
+    previous_month,
     safe_close_workbook,
     write_json_if_changed,
     write_monthly_archive,
 )
+from scripts.ice_daily_files import read_export  # noqa: E402
+from scripts.run_leads_ice_exports import REPORT_NAMES, periods, platform_executable  # noqa: E402
 
 
 DAILY_SOURCE_ROOT = WORKSPACE_ROOT / "日报取数平台"
@@ -44,6 +54,7 @@ ARRIVAL_ICE_SCRIPT = PROJECT_ROOT / "scripts" / "run_arrival_ice_exports.py"
 ARRIVAL_NEV_WRAPPER_SCRIPT = PROJECT_ROOT / "scripts" / "run_arrival_nev_exports.py"
 RUNTIME_ROOT = PROJECT_ROOT / ".runtime" / "daily_update"
 UPSTREAM_DATE_NOT_READY_MARKER = "上游 NEV 来店数据尚未发布目标日期"
+DENIED_REPORT = re.compile(r"《([^》]+)》处理失败，已跳过当前报表。原因：\s*403 Client Error:\s*Forbidden\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -218,8 +229,35 @@ def resolve_export_path(
     raise FileNotFoundError(f"未找到导出文件：{joined}-{suffix}.*（目录：{output_dir}）")
 
 
+def validate_ice_arrival_exports(output_dir: Path, business_date: date) -> None:
+    # Filenames only contain MMDD. Check the years and daily values in the actual exports.
+    expected_dates = {
+        "ICE本期来店": month_dates(business_date)[:business_date.day],
+        "ICE上期来店": month_dates(previous_month(business_date)),
+        "ICE同期来店": month_dates(date(business_date.year - 1, business_date.month, 1)),
+    }
+    for mapping in ARRIVAL_SHEET_MAPPINGS:
+        if mapping.target_sheet not in expected_dates:
+            continue
+        path = resolve_export_path(
+            output_dir, mapping.export_names, business_date, allow_period_suffix=mapping.allow_period_suffix
+        )
+        workbook = load_workbook(path, read_only=True, data_only=True)
+        try:
+            actuals = load_arrival_daily_sheet(workbook.worksheets[0])
+        finally:
+            safe_close_workbook(workbook)
+        missing = [day for day in expected_dates[mapping.target_sheet] if day not in actuals]
+        if missing:
+            raise RuntimeError(
+                f"{mapping.target_sheet} 缺少 {len(missing)} 天的有效来店量，"
+                f"首个缺失日期为 {missing[0].isoformat()}（{path.name}）"
+            )
+
+
 def stream_subprocess(command: list[str], cwd: Path, log: Callable[[str], None], prefix: str) -> None:
     recent_output: list[str] = []
+    denied_reports: set[str] = set()
     process = subprocess.Popen(
         command,
         cwd=str(cwd),
@@ -233,10 +271,19 @@ def stream_subprocess(command: list[str], cwd: Path, log: Callable[[str], None],
     for line in process.stdout:
         text = line.rstrip()
         if text:
+            # The exporter skips individual reports and can still exit successfully.
+            denied = DENIED_REPORT.search(text)
+            if denied:
+                denied_reports.add(denied.group(1))
             recent_output.append(text)
             recent_output = recent_output[-12:]
             log(f"[{prefix}] {text}")
     exit_code = process.wait()
+    if denied_reports:
+        reports = "、".join(sorted(denied_reports))
+        raise PermissionError(f"{prefix} 自动查询被上游拒绝（HTTP 403），未导出 {reports}。本次未回填数据。")
+    if exit_code == errno.EACCES and Path(command[1]).name == LEADS_ICE_WRAPPER_SCRIPT.name:
+        raise PermissionError(recent_output[-1] if recent_output else "ICE 全国按日取数被拒绝。")
     if exit_code != 0:
         detail = ""
         if recent_output:
@@ -272,10 +319,12 @@ def run_fetch_task(
     ]
     command.extend(task.extra_args)
     command.append("--headless" if headless else "--headed")
-    if username:
-        command.extend(["--username", username])
-    if password:
-        command.extend(["--password", password])
+    # ICE uses the daily platform's portal login inside its browser process.
+    if task.script_path != LEADS_ICE_WRAPPER_SCRIPT:
+        if username:
+            command.extend(["--username", username])
+        if password:
+            command.extend(["--password", password])
     if chrome_path:
         command.extend(["--chrome-path", chrome_path])
 
@@ -295,8 +344,10 @@ def run_fetch_task(
                 raise RuntimeError(
                     f"{task.label} 导出结果不完整：预期 {len(task.report_keys)} 个 Excel，实际 {export_count} 个"
                 )
+            if task.script_path == ARRIVAL_ICE_SCRIPT:
+                validate_ice_arrival_exports(output_dir, business_date)
             break
-        except RuntimeError as exc:
+        except (RuntimeError, FileNotFoundError, ValueError) as exc:
             if UPSTREAM_DATE_NOT_READY_MARKER in str(exc):
                 raise
             if attempt_index >= max_attempts:
@@ -435,6 +486,44 @@ def build_runtime_dir(business_date: date) -> Path:
     return RUNTIME_ROOT / f"{business_date.strftime('%Y%m%d')}_{timestamp}"
 
 
+def ice_export_receipt(folder: Path, day: date) -> dict:
+    return {
+        "run": folder.parent.parent.name,
+        "sha256": {
+            key: hashlib.sha256((folder / f"{name}-{day:%m%d}.xlsx").read_bytes()).hexdigest()
+            for key, name in REPORT_NAMES.items()
+        },
+    }
+
+
+def restore_primary_ice(receipt: dict, day: date, target: Path) -> None:
+    # Only the selected failed primary run may supply files. Never scan older runs for a match.
+    run = str(receipt.get("run", ""))
+    if not re.fullmatch(rf"{day:%Y%m%d}_{date.today():%Y%m%d}-[0-9]{{6}}", run):
+        raise ValueError("首轮 ICE 批次与今天的业务日期不匹配，已停止补跑。")
+    source = RUNTIME_ROOT / run / "ice" / "exports"
+    if source.resolve() != source or source == target:
+        raise ValueError("首轮 ICE 导出目录异常。")
+    hashes = receipt.get("sha256")
+    if not isinstance(hashes, dict) or hashes.keys() != REPORT_NAMES.keys():
+        raise ValueError("首轮 ICE 报表校验记录不完整。")
+    ranges = periods(day)
+    checked = {}
+    for key, name in REPORT_NAMES.items():
+        filename = f"{name}-{day:%m%d}.xlsx"
+        path = source / filename
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"首轮取数平台导出不完整，缺少 {filename}。")
+        content = path.read_bytes()
+        if hashlib.sha256(content).hexdigest() != hashes[key]:
+            raise ValueError(f"首轮 {filename} 已发生变化，已停止补跑。")
+        read_export(BytesIO(content), *ranges[key])
+        checked[filename] = content
+    target.mkdir(parents=True, exist_ok=True)
+    for filename, content in checked.items():
+        (target / filename).write_bytes(content)
+
+
 def run_update(
     *,
     business_date: date | None = None,
@@ -450,6 +539,9 @@ def run_update(
     max_attempts: int = 2,
     keep_runtime: bool = False,
     leads_only: bool = False,
+    show_ice_browser: bool = False,
+    record_ice_export: Callable[[dict], None] | None = None,
+    primary_ice_export: dict | None = None,
 ) -> dict[str, object]:
     resolved_business_date = business_date or parse_business_date()
     runtime_dir = build_runtime_dir(resolved_business_date)
@@ -463,18 +555,30 @@ def run_update(
     export_paths: dict[str, Path] = {}
     succeeded = False
     try:
+        reuse_ice = primary_ice_export is not None and (
+            not os.environ.get("LOCALAPPDATA") or not platform_executable().is_file()
+        )
+        if reuse_ice:
+            log("当前运行用户未安装取数平台，正在核对今天首轮已导出的两张 ICE 全国按日报表。")
+            restore_primary_ice(primary_ice_export, resolved_business_date, runtime_dir / "ice" / "exports")
         for task in fetch_tasks:
-            output_dir = run_fetch_task(
-                task,
-                business_date=resolved_business_date,
-                runtime_root=runtime_dir,
-                log=log,
-                headless=headless,
-                username=username,
-                password=password,
-                chrome_path=chrome_path,
-                max_attempts=max_attempts,
-            )
+            if reuse_ice and task.script_path == LEADS_ICE_WRAPPER_SCRIPT:
+                output_dir = build_task_output_dir(task, runtime_dir)
+                log("ICE 全国按日使用首轮取数平台同批导出，两期日期和合计已复核。")
+            else:
+                output_dir = run_fetch_task(
+                    task,
+                    business_date=resolved_business_date,
+                    runtime_root=runtime_dir,
+                    log=log,
+                    headless=headless and not (show_ice_browser and task.script_path == LEADS_ICE_WRAPPER_SCRIPT),
+                    username=username,
+                    password=password,
+                    chrome_path=chrome_path,
+                    max_attempts=max_attempts,
+                )
+                if record_ice_export and task.script_path == LEADS_ICE_WRAPPER_SCRIPT:
+                    record_ice_export(ice_export_receipt(output_dir, resolved_business_date))
             for mapping in sheet_mappings:
                 if mapping.target_sheet in export_paths:
                     continue

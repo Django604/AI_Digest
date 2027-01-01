@@ -139,14 +139,14 @@ def _raise_command_error(
     phase: str,
     command: list[str],
     result: CommandResult,
-    retryable: bool = False,
+    retried: bool = False,
 ) -> None:
     message = f"{phase} failed with exit code {result.exit_code}"
     details = result.output.strip()
     if details:
         message += f"\n{details}"
-    if retryable:
-        message += "\nThe push was interrupted once and retried, but the retry also failed."
+    if retried:
+        message += "\nThe push failed again after one retry."
     raise PublishError(
         phase,
         message,
@@ -222,7 +222,20 @@ def _check_staged_files(repo_root: Path) -> None:
 
 
 def _retryable_push(result: CommandResult) -> bool:
-    return result.exit_code in INTERRUPTED_EXIT_CODES
+    if result.exit_code in INTERRUPTED_EXIT_CODES or result.exit_code == -1:
+        return True
+    output = result.output.lower()
+    return result.exit_code != 0 and any(
+        marker in output
+        for marker in (
+            "connection timed out",
+            "operation timed out",
+            "connection reset",
+            "could not resolve host",
+            "could not resolve hostname",
+            "failed to connect",
+        )
+    )
 
 
 def _push_to_remote(*, repo_root: Path, remote: str, branch: str, log: Callable[[str], None]) -> None:
@@ -233,8 +246,12 @@ def _push_to_remote(*, repo_root: Path, remote: str, branch: str, log: Callable[
         log=log,
         timeout_seconds=PUSH_TIMEOUT_SECONDS,
     )
-    if push_result.exit_code != 0 and _retryable_push(push_result):
-        log("Push was interrupted once; retrying after a short pause...")
+    retried = push_result.exit_code != 0 and _retryable_push(push_result)
+    if retried:
+        if push_result.exit_code in INTERRUPTED_EXIT_CODES:
+            log("Push was interrupted once; retrying after a short pause...")
+        else:
+            log("GitHub 连接超时或中断，2 秒后重试推送一次；本地提交保留。")
         time.sleep(2)
         push_result = _run_command_with_timeout(
             push_command,
@@ -248,7 +265,7 @@ def _push_to_remote(*, repo_root: Path, remote: str, branch: str, log: Callable[
             phase="push",
             command=push_command,
             result=push_result,
-            retryable=_retryable_push(push_result),
+            retried=retried,
         )
 
 

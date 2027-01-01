@@ -290,6 +290,34 @@ class ScheduledUpdateRunnerTests(unittest.TestCase):
         finally:
             shutil.rmtree(runtime_root, ignore_errors=True)
 
+    def test_only_a_failed_primary_passes_its_ice_export_record_to_the_same_day_retry(self):
+        root = self.create_repo_temp_dir()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        receipt = {"run": "test-primary", "sha256": {"report": "digest"}}
+
+        def failed_after_ice(**args):
+            self.assertIsNone(args["primary_ice_export"])
+            args["record_ice_export"](receipt)
+            raise RuntimeError("后续来店任务失败")
+
+        with (
+            mock.patch("scripts.scheduled_update_runner.SCHEDULED_RUNTIME_ROOT", root),
+            mock.patch("scripts.scheduled_update_runner.run_update") as fetch,
+        ):
+            fetch.side_effect = failed_after_ice
+            kwargs = dict(business_date_text="2026-12-31", show_start_message=False, show_finish_message=False)
+            self.assertEqual(run_scheduled_update(mode=INTERACTIVE_MODE, **kwargs), 1)
+            first = json.loads(next(root.glob("*/result.json")).read_text(encoding="utf-8"))
+            self.assertEqual(first["iceExport"], receipt)
+            fetch.side_effect = None
+            fetch.return_value = {"businessDate": "2026-12-31"}
+            self.assertEqual(run_scheduled_update(mode=SILENT_MODE, fallback_only=True, **kwargs), 0)
+            self.assertEqual(fetch.call_args.kwargs["primary_ice_export"], receipt)
+            self.assertIsNone(fetch.call_args.kwargs["record_ice_export"])
+            self.assertEqual(run_scheduled_update(mode=SILENT_MODE, fallback_only=True,
+                                                  business_date_text="2027-01-01"), 0)
+            self.assertIsNone(fetch.call_args.kwargs["primary_ice_export"])
+
     def test_auto_publish_runs_after_successful_update(self) -> None:
         fake_result = {
             "businessDate": "2026-04-22",

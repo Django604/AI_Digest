@@ -1,6 +1,6 @@
 # 脚本使用手册
 
-最后更新：2026-11-12
+最后更新：2026-12-29
 
 ## scripts/build_dashboard.py
 
@@ -57,7 +57,7 @@
 ## scripts/fetch_daily_data.py
 
 - 路径：`./scripts/fetch_daily_data.py`
-- 作用：复用 `日报取数平台` 的登录与取数逻辑，抓取 4 张线索表和 6 张来店表共 10 张日报表，分别回填 `NEV+ICE_xsai.xlsm` 与 `NEV+ICE_ldai.xlsm` 后重建 `docs/data/dashboard.json`
+- 默认抓取 4 张线索表和 6 张来店表，分别回填 `NEV+ICE_xsai.xlsm` 与 `NEV+ICE_ldai.xlsm` 后重建 `docs/data/dashboard.json`。ICE 线索通过 E3S 网页查询并导出，NEV 线索和来店沿用原取数入口。
 - 使用方法：
   - `python scripts/fetch_daily_data.py`
   - 指定业务日期：`python scripts/fetch_daily_data.py --business-date 2026-04-20`
@@ -67,7 +67,8 @@
   - 本机可用 `Python`
   - 已执行 `pip install -r requirements.txt`
   - 每日取数使用的 Python 环境必须能导入 `playwright`；附魔工作台启动器使用 `D:\WorkCode\.venv` 时，请在该环境安装本文件中的依赖
-  - 同级目录存在 `../日报取数平台/日报线索NEV源/getdata.py` 与 `../日报取数平台/日报线索ICE源/getdata.py`
+  - 同级目录存在 `../日报取数平台/日报线索NEV源/getdata.py` 和 `../日报取数平台/日报来店ICE源/getdata.py`
+  - ICE 线索使用 `../日报取数平台/日报线索ICE源/` 的门户登录和全国按日筛选配置，需要本机 Chrome 或 Edge。命令行登录覆盖参数只传入其他取数任务。
   - 运行环境可以正常打开本地 Chrome 并访问目标系统
 - 输出结果：
   - 更新 `data/source/NEV+ICE_xsai.xlsm` 中 `全国按日NEV`、`全国按日NEV-同期`、`全国按日ICE`、`全国按日ICE-同期`
@@ -83,8 +84,8 @@
   - NEV 线索共享初始化的参数上下文等待上限为 `30000ms`；上下文稳定后会提前继续，用于兼容网络较慢时 `load/content` 晚于默认 `10000ms` 到达的情况
   - NEV 来店中的 `本期/上期/同期` 会通过 `scripts/run_arrival_nev_exports.py` 复用 `日报线索NEV源` 的“全国按日 NEV”报表，固定使用“时间统计方式=日、区域显示=全国、指标展示=自定义展示、指标筛选=到店转化 / 新增到店量、基准车系汇总=False”；本期结束日保持业务日，上期和同期自动扩展到各自自然月月末，参数上下文等待上限为 `30000ms`
   - ICE 来店中的 `本期/上期/同期` 会通过 `scripts/run_arrival_ice_exports.py` 内部包装器强制把 Tableau 交叉表缩略图入口锁定到 `来店批次分车系汇总表_按天T`；本期结束日保持业务日，上期和同期自动扩展到各自自然月月末
-  - NEV / ICE 上期来店在汇总时兼容导出器的两种命名方式：可使用本次业务日后缀，也可使用上期实际结束日后缀；非上期报表仍严格匹配本次业务日
-  - 每项抓取任务结束后会校验预期 Excel 数量；即使底层导出器跳过失败报表但返回成功退出码，仍会触发现有任务级重试
+  - NEV / ICE 上期和同期来店兼容业务日或对照期结束日后缀。本期按业务日匹配。ICE 来店还会核对三张表内的完整年月日和来店量，允许数值 0。缺日或缺数时重试，仍不完整则在回填工作簿前停止，日志记录首个缺失日期。
+  - 每项抓取任务结束后会校验预期 Excel 数量。导出不完整会触发任务级重试，明确的报表访问拒绝会停止本次取数。
   - NEV 来店新导出保留“日期 × 意向基准车系”的 5 列明细结构；Dashboard 按“日期”汇总“新增到店量”，并继续兼容历史两列“日期 / 来店量”工作表
   - 该脚本只负责本地更新；静态部署到 `GitHub Pages` 后不会自动具备浏览器取数能力
 
@@ -103,13 +104,15 @@
 ## scripts/run_leads_ice_exports.py
 
 - 路径：`./scripts/run_leads_ice_exports.py`
-- 作用：作为 `日报线索ICE源/getdata.py` 的轻量包装器，基于全国按日配置生成去年同月周期的 `全国按日ICE-同期`
+- 默认调用 `scripts/ice_daily_browser.py`，通过 Playwright 在 E3S「主机厂交叉分析统计报表」选择日期、点击查询并下载 Excel。核对网页提交的统计方式、品牌、渠道、车系和地域范围。
 - 使用方法：
   - 一般不单独调用，由 `python scripts/fetch_daily_data.py ...` 自动串联
-  - 需要单独验证时可执行：`python scripts/run_leads_ice_exports.py --business-date 2026-06-09 --report-keys ice_national_daily,ice_national_daily_same_period`
+  - 单独执行 `python -X utf8 scripts/run_leads_ice_exports.py --business-date 2026-12-31` 只导出并校验两张 ICE 线索表到 `.runtime/ice/数据源1231/`，不回填或发布。
 - 备注：
-  - 该包装器不会改动兄弟项目源码，只在运行时深拷贝并扩展 `report_fetcher.report_configs.REPORT_CONFIGS` 与日期 resolver
-  - 同期周期固定为去年同月首日至月末；完整月用于趋势明细，Dashboard 同比卡片仍按当前业务日对齐计算
+  - 同一浏览器依次查询上月首日至业务日、去年同月完整自然月。两份文件统一按业务日命名为 `全国按日ICE-MMDD.xlsx` 和 `全国按日ICE-同期-MMDD.xlsx`。
+  - HTTP 响应或页面提示 503 时，在同一页面等待 5 秒后再点一次查询。若页面拒绝访问、没有有效报表行或筛选范围不一致，本次不导出该表。
+  - 每次尝试在独立目录取数。`scripts/ice_daily_files.py` 核对完整日期、重复日期、线索总量、有效线索量、到店量、订单量和成交量的逐日值与合计。全部通过后才交给回填程序。
+  - 工作台手动更新显示 ICE 浏览器窗口。单独执行可加 `--headed` 显示浏览器，计划任务默认无头。只在显式指定 `--source platform` 时调用已安装的 FetchConfigPlatform 内置报表。网页失败时不自动切换接口或读取手动文件。
 
 ## scripts/run_arrival_nev_exports.py
 
@@ -172,6 +175,8 @@
   - 更新完成或失败后，结果会在同一个窗口里展示，随后自动关闭
   - 无论是 `interactive` 还是 `silent`，都会写同一套日志 / 结果文件；若发现已有任务持锁，当前任务会记一次 `skipped` 并直接退出
   - `09:00` 交互任务失败时，结果窗口会明确提示“已进入二次更新”；`09:20` 静默任务带 `--fallback-only`，只有当天没有成功更新记录时才执行，首轮已经成功则登记 `successful-run-already-completed` 并跳过抓取
+  - 首轮已导出两张 ICE 线索表，但后续取数或回填失败时，失败记录会保留本批目录名与两张表的 SHA-256。静默补跑身份未安装取数平台时，只允许使用当天同一业务日期最近一次失败首轮的这对文件。补跑会复核批次、文件校验值、日期和指标合计，再复制到本次运行目录。
+  - 默认注册的静默任务使用 `SYSTEM`，需要单独验证浏览器与门户登录。工作台手动更新始终在线取数，查询被拒时不切换到本地文件。
   - 每次重建都会读取 `config/dashboard_targets.json`，因此附魔工作台保存的全车系有效线索月目标同样适用于每日自动更新
   - 当前 09:00 交互任务与 09:20 静默兜底任务均带 `--auto-publish`；发布成功后同一 Git push 会触发 GitHub Pages 与 Cloudflare Pages 两条独立 workflow
 
@@ -225,11 +230,13 @@
 - 备注：
   - 定时更新与附魔工作台手动兜底会调用这个 Python 入口
   - 独立 GitHub 推送会比较 `config/dashboard_targets.json` 与 live / 当前月归档中的全车系有效线索目标；发现目标尚未写入页面时先自动重建，再提交推送。每日更新已生成一致页面时继续跳过重复重建
-  - `git push` 带 300 秒超时，若被中断会自动重试一次，并在失败时保留完整的阶段与命令信息
+  - `git push` 每次带 300 秒超时，中断、连接超时、连接重置和 DNS 解析失败会在 2 秒后重试一次；认证失败或远端拒绝不重试，失败时保留完整阶段、命令、退出码与输出。重试复用原 remote、branch 和本地提交，不改 Git / SSH 配置
   - Python 调用方可传入 `push_if_no_changes=True`，在没有新的发布文件可提交时仍执行 `git push`；默认值为 `False`，原定时更新与更新后自动发布行为不变
   - `git push` 成功即视为本地发布完成；远端两条 workflow 继续并行完成 GitHub Pages 与 Cloudflare Pages 部署
   - 返回 `publishCommitSha`、`publishPushAttempted` 与 `deploymentStatus`，用于区分 Git 推送结果和后续部署结果；推送成功时部署初始状态为 `pending`，不宣称网页部署成功
   - 附魔工作台按发布提交 SHA 异步查询双站 Actions，分别展示等待 / 成功 / 失败及运行链接；网络失败或提交信息缺失时显示待确认，只有两条 workflow 都成功才显示整体成功
+  - 月度归档入口会传入 `push_if_no_changes=True`，发布文件无新变化时仍检查并推送已有提交，避免失败后重试被跳过；归档已保存但推送失败时保留本地成功状态并单独报告发布错误
+  - 专项验证：`python -B -X utf8 -m unittest discover -s tests -p test_dashboard_publish.py -v`
 
 ## scripts/serve_dashboard.py
 
@@ -330,3 +337,13 @@
 - 作用：以 `SYSTEM` 身份验证当前仓库的 Git 自动发布前置条件，依次检查系统级 `safe.directory`、仓库 `core.sshCommand`、`git ls-remote origin` 与 `git push --dry-run origin HEAD:main`
 - 使用方法：一般不手动双击运行，而是通过一次性 `SYSTEM` 计划任务调用，并将结果写入 `.runtime/system_git_probe/*.json`
 - 备注：这个脚本只做 Git / SSH 链路探测，不会修改业务数据，也不会执行真实 `git push`
+
+## 跨年归档校验
+
+- 默认业务日为运行日的前一天。2027 年 1 月 1 日更新 2026 年 12 月 31 日，1 月 2 日才更新 2027 年 1 月 1 日。此时 ICE 来店上期为 2026 年 12 月，同期为 2026 年 1 月。
+- 来店日环比按上月同日比较。月末累计对比完整上月，例如 2 月 28 日的日环比取 1 月 28 日，累计环比取 1 月 1—31 日。
+- 全车系月目标在附魔工作台的“手动兜底更新”中按年月维护，NEV 日目标取线索工作簿“目标竖版”的日期、车型和合计列。新月份尚无目标时实绩照常更新，目标和对应达成率显示为 `-`。
+- 工作台调用 scripts/serve_dashboard.py 归档 12 月末日报时，若源文件于次年 1 月 1 日更新，则打开 1 月面板。重复归档保留新月实绩，已有数据与索引冲突时停止写入空白面板。
+- 新月待更新面板清空上月摘要，索引按年月降序记录最新月份。部署时重建 12 月不会回退已经开启的 1 月索引，首份 1 月日报会替换占位数据。
+- scripts/build_dashboard.py 对尚未配置年度调休表的未来年份标注固定公历节假日和普通周末。其余放假、调休安排仍需以年度日历为准。
+- 本地回归使用 `python -B -X utf8 -m unittest discover -s tests`。

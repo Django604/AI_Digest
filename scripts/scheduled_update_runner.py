@@ -693,6 +693,7 @@ def run_scheduled_update(
     )
 
     fallback_payload: dict[str, object] = {}
+    primary_ice_export = None
     if mode == SILENT_MODE and fallback_only:
         previous_results = completed_run_results(started_at, format_business_date(business_date))
         successful_run = next(
@@ -732,6 +733,9 @@ def run_scheduled_update(
             None,
         )
         if failed_interactive_run is not None:
+            receipt = failed_interactive_run[1].get("iceExport")
+            if isinstance(receipt, dict):
+                primary_ice_export = receipt
             logger("检测到首次自动更新失败，已进入二次更新（静默兜底）。")
             fallback_payload = {
                 "fallbackOnly": True,
@@ -794,12 +798,15 @@ def run_scheduled_update(
         progress_window.wait_for_start()
         logger(f"定时更新任务启动，业务日期：{format_business_date(business_date)}")
         partial_result: dict[str, object] | None = None
+        ice_export: dict = {}
         try:
             result = run_update(
                 business_date=business_date,
                 log=logger,
                 headless=headless,
                 keep_runtime=keep_runtime,
+                record_ice_export=ice_export.update if mode == INTERACTIVE_MODE else None,
+                primary_ice_export=primary_ice_export,
             )
             partial_result = result
             if auto_publish:
@@ -849,6 +856,7 @@ def run_scheduled_update(
                     "finishedAt": finished_at.isoformat(timespec="seconds"),
                     "businessDate": format_business_date(business_date),
                     "error": error_text,
+                    **({"iceExport": ice_export} if ice_export and partial_result is None else {}),
                     "autoPublish": auto_publish,
                     "publishRemote": publish_remote,
                     "publishBranch": publish_branch,

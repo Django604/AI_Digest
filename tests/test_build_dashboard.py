@@ -791,6 +791,11 @@ class BuildDashboardValidationTests(unittest.TestCase):
         )
         self.assertEqual(brief["sourceSheets"], ["NEV本期来店", "NEV上期来店", "ICE本期来店", "ICE上期来店"])
 
+    def test_new_year_without_special_calendar(self) -> None:
+        self.assertTrue(get_day_calendar_meta(date(2027, 1, 1))["isHoliday"])
+        self.assertTrue(get_day_calendar_meta(date(2027, 1, 2))["isWeekend"])
+        self.assertTrue(get_day_calendar_meta(date(2027, 1, 4))["isRegularWorkday"])
+
     def test_day_calendar_meta_distinguishes_holiday_weekend_makeup_and_regular_workday(self) -> None:
         self.assertEqual(get_day_calendar_meta(date(2026, 5, 4))["dayType"], "holiday")
         self.assertEqual(get_day_calendar_meta(date(2026, 5, 5))["dayType"], "holiday")
@@ -865,6 +870,14 @@ class BuildDashboardValidationTests(unittest.TestCase):
 
         self.assertIsNone(series["previousReportIndex"])
         self.assertTrue(all(value is None for value in series["previousCumulative"]))
+
+    def test_february_close_compares_full_january_without_changing_the_daily_value(self) -> None:
+        january = {date(2027, 1, day): day for day in range(1, 32)}
+        february = {date(2027, 2, day): 10 for day in range(1, 29)}
+        series = build_arrival_series(date(2027, 2, 28), february, january, comparison_period="month")
+        self.assertEqual(series["previousDaily"][-1], 28)
+        self.assertEqual(series["previousCumulative"][-2:], [sum(range(1, 28)), sum(range(1, 32))])
+        self.assertEqual(series["currentCumulative"][-1], 280)
 
     def test_arrival_month_comparison_uses_previous_month_end_without_double_counting(self) -> None:
         series = build_arrival_series(

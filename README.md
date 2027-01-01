@@ -30,9 +30,9 @@ Git 推送成功仅表示提交已上传，网页是否更新取决于两条 wor
 - `requirements.txt`：Python 依赖清单（包含每日取数所需的 Playwright Python 包）
 - `scripts/build_dashboard.py`：从 Excel 抽取页面数据
 - `scripts/purge_jsdelivr_cache.py`：遗留 CDN 诊断工具，不接入正式发布流程
-- `scripts/fetch_daily_data.py`：复用日报取数平台登录逻辑，默认抓取线索 + 来店共 10 张日报表并回填两本工作簿；`--leads-only` 只更新 `NEV+ICE_xsai.xlsm` 中 4 张全国按日线索表；NEV 线索和来店参数上下文最多等待 `30s`；兼容 NEV / ICE 上期来店的不同导出日期后缀；十五代轩逸历史数据保留但不再更新或展示
+- `scripts/fetch_daily_data.py` 默认抓取 4 张线索表和 6 张来店表，回填两本工作簿。`--leads-only` 只更新 `NEV+ICE_xsai.xlsm` 中的全国按日线索表。NEV 线索和来店参数上下文最多等待 `30s`，上期来店兼容不同导出日期后缀。十五代轩逸保留历史数据，已停止更新和展示。
 - `scripts/run_leads_nev_exports.py`：NEV 线索全国按日导出包装器，运行时清空 FineReport 默认 `营业状态` 筛选，并抓取去年同期完整自然月
-- `scripts/run_leads_ice_exports.py`：ICE 线索全国按日导出包装器，运行时扩展日期规则并抓取去年同期完整自然月
+- `scripts/run_leads_ice_exports.py` 默认通过 Playwright 打开 E3S「主机厂交叉分析统计报表」，在网页查询并下载全国、按日、全车系的本期和同期报表。程序核对筛选条件、完整日期和 5 项合计后才交给回填程序。
 - `scripts/run_arrival_nev_exports.py`：NEV 来店导出包装器，复用线索的“全国按日 NEV”报表；固定筛选为日、全国、自定义展示、到店转化 / 新增到店量且不勾选基准车系汇总，本期截止业务日，上期与同期抓取完整自然月
 - `scripts/run_arrival_ice_exports.py`：ICE 来店导出包装器，运行时把 Tableau 导出入口锁定到 `来店批次分车系汇总表_按天T`；本期截止业务日，上期与同期抓取完整自然月
 - `scripts/scheduled_update_runner.py`：定时自动更新执行入口，支持登录态弹窗执行与失败后的二次静默更新
@@ -62,7 +62,7 @@ Git 推送成功仅表示提交已上传，网页是否更新取决于两条 wor
 8. 如需让这台电脑每天自动更新，可执行 `powershell -ExecutionPolicy Bypass -File scripts/register_daily_update_task.ps1`
    默认会注册两条每天自动运行的 Windows 计划任务：`09:00` 的登录态交互任务会弹出流程窗口；如果首轮失败，窗口会提示“已进入二次更新”，`09:20` 的静默兜底任务再以 `SYSTEM` 服务账号执行；首轮已经成功时，`09:20` 只记录“二次更新无需执行”，不会重复抓取数据
 9. 如果你在 `09:00` 左右已经登录 Windows，就会看到启动窗口；2 分钟内没有点击“开始更新”也没事，系统会自动继续执行，执行过程中窗口不会消失，而是显示完成进度条，最终在同一窗口展示更新结果后自动关闭
-10. 如果 `09:00` 时没有登录 Windows，也不需要提前打开网页、VS Code 或手动点任何按钮；因当天没有成功记录，`09:20` 的静默任务会直接在后台完成更新，并继续把日志与结果写入 `.runtime/scheduled_update/`
+10. 当天没有成功记录时，`09:20` 静默任务会尝试更新，日志与结果写入 `.runtime/scheduled_update/`。若静默任务的 Windows 用户未安装 FetchConfigPlatform，补跑可复核并使用当天同一业务日首轮已导出的两张 ICE 表。首轮没有完成 ICE 导出时，静默任务需能启动浏览器并登录 E3S。
 
 ## GitHub Pages 数据服务
 

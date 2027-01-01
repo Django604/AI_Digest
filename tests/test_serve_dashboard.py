@@ -375,6 +375,52 @@ class ServeDashboardTests(unittest.TestCase):
         self.assertEqual(blank_payload["meta"]["reportDate"], "2026-06-01")
         self.assertTrue(blank_payload["meta"]["blankMonth"])
 
+    def test_new_year_archive_preserves_january_actuals_on_retry(self) -> None:
+        docs = serve_dashboard.PROJECT_ROOT / "tests" / ".tmp" / f"new-year-{uuid.uuid4()}"
+        self.addCleanup(shutil.rmtree, docs, True)
+        monthly = docs / "data" / "monthly"
+        dashboard = docs / "data" / "dashboard.json"
+        summary = docs / "data" / "dashboard.summary.json"
+        index = monthly / "index.json"
+        dashboard.parent.mkdir(parents=True)
+        dashboard.write_text(json.dumps({"meta": {
+            "reportDate": "2026-12-31", "workbookModifiedAt": "2027-01-01T09:00:00",
+        }, "dashboards": {"nev": {"sections": [{
+            "summary": {"cards": [{"value": 42, "displayValue": "42", "note": "2026-12-31"}]},
+            "trend": {"matrix": {"rows": [{"key": "samePeriodDate"}]}},
+        }]}}}), encoding="utf-8")
+        summary.write_text(json.dumps({"outputs": {"archiveMonth": "2026-12"}}), encoding="utf-8")
+        with patch.multiple(serve_dashboard, DOCS_DIR=docs, DASHBOARD_JSON_PATH=dashboard,
+                            DASHBOARD_SUMMARY_PATH=summary, MONTHLY_ARCHIVE_DIR=monthly,
+                            MONTHLY_ARCHIVE_INDEX_PATH=index):
+            result = serve_dashboard.archive_current_dashboard_month()
+            self.assertEqual(("2026-12", "2027-01"), (result["archivedMonthKey"], result["openMonthKey"]))
+            self.assertTrue(result["newMonthOpened"])
+            blank = serve_dashboard.load_json_payload(monthly / "2027-01" / "dashboard.json")
+            section = blank["dashboards"]["nev"]["sections"][0]
+            self.assertEqual(section["summary"]["cards"], [{"value": None, "displayValue": "-", "note": ""}])
+            self.assertEqual(section["trend"]["matrix"]["rows"][0]["displayValues"][0], "2026/1/1")
+            blank_summary = serve_dashboard.load_json_payload(monthly / "2027-01" / "dashboard.summary.json")
+            self.assertNotIn("archiveMonth", blank_summary["outputs"])
+            # Pages rebuilds the last business day after the workbench opens a blank month.
+            serve_dashboard.write_monthly_archive(
+                serve_dashboard.load_json_payload(dashboard), serve_dashboard.load_json_payload(summary),
+                archive_root=monthly, index_path=index, docs_root=docs,
+            )
+            self.assertEqual(serve_dashboard.load_json_payload(index)["latestMonth"], "2027-01")
+            self.assertFalse(serve_dashboard.archive_current_dashboard_month()["newMonthOpened"])
+            serve_dashboard.write_monthly_archive(
+                {"meta": {"reportDate": "2027-01-01"}, "actual": 29}, {"reportDate": "2027-01-01"},
+                archive_root=monthly, index_path=index, docs_root=docs,
+            )
+            paths = [monthly / "2027-01" / name for name in ("dashboard.json", "dashboard.summary.json")]
+            before = [path.read_bytes() for path in paths]
+            self.assertFalse(serve_dashboard.archive_current_dashboard_month()["newMonthOpened"])
+            self.assertEqual(before, [path.read_bytes() for path in paths])
+            saved = json.loads(index.read_text(encoding="utf-8"))
+            self.assertEqual("2027-01", saved["latestMonth"])
+            self.assertFalse(saved["months"][0].get("blankMonth"))
+
     def test_options_request_includes_cors_headers(self) -> None:
         with ThreadingHTTPServer(("127.0.0.1", 0), serve_dashboard.DashboardHandler) as httpd:
             httpd.cors_allow_origins = ("https://django604.github.io",)

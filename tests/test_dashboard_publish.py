@@ -122,6 +122,63 @@ class DashboardPublishTests(unittest.TestCase):
         ):
             dashboard_publish._check_staged_files(dashboard_publish.PROJECT_ROOT)
 
+    def test_transient_network_push_failure_is_retried_once(self) -> None:
+        for failure in (
+            dashboard_publish.CommandResult(128, "ssh: connect to host ssh.github.com port 443: Connection timed out"),
+            dashboard_publish.CommandResult(128, "Connection reset by peer"),
+            dashboard_publish.CommandResult(128, "Could not resolve hostname github.com"),
+            dashboard_publish.CommandResult(-1, "Command timed out after 300 seconds"),
+        ):
+            with self.subTest(failure=failure), mock.patch(
+                "scripts.dashboard_publish._run_command_with_timeout",
+                side_effect=[failure, dashboard_publish.CommandResult(0, "Everything up-to-date")],
+            ) as push_mock, mock.patch("scripts.dashboard_publish.time.sleep") as sleep_mock:
+                dashboard_publish._push_to_remote(
+                    repo_root=dashboard_publish.PROJECT_ROOT, remote="origin", branch="main", log=lambda _: None,
+                )
+                self.assertEqual(push_mock.call_count, 2)
+                self.assertEqual(push_mock.call_args_list[0], push_mock.call_args_list[1])
+                sleep_mock.assert_called_once_with(2)
+
+    def test_persistent_network_failure_preserves_push_diagnostics(self) -> None:
+        failure = dashboard_publish.CommandResult(128, "Connection timed out")
+        with mock.patch(
+            "scripts.dashboard_publish._run_command_with_timeout", return_value=failure,
+        ) as push_mock, mock.patch("scripts.dashboard_publish.time.sleep"):
+            with self.assertRaises(dashboard_publish.PublishError) as raised:
+                dashboard_publish._push_to_remote(
+                    repo_root=dashboard_publish.PROJECT_ROOT, remote="origin", branch="main", log=lambda _: None,
+                )
+        self.assertEqual(push_mock.call_count, 2)
+        self.assertEqual(raised.exception.phase, "push")
+        self.assertEqual(raised.exception.output, failure.output)
+        self.assertEqual(raised.exception.command, "git push origin HEAD:main")
+        self.assertIn("after one retry", str(raised.exception))
+
+    def test_authentication_and_rejected_pushes_are_not_retried(self) -> None:
+        for output in (
+            "Permission denied (publickey).",
+            "Authentication failed for repository",
+            "[rejected] HEAD -> main (non-fast-forward)",
+            "remote: Repository not found.",
+            "Host key verification failed.",
+        ):
+            with self.subTest(output=output), mock.patch(
+                "scripts.dashboard_publish._run_command_with_timeout",
+                return_value=dashboard_publish.CommandResult(128, output),
+            ) as push_mock, mock.patch("scripts.dashboard_publish.time.sleep") as sleep_mock:
+                with self.assertRaises(dashboard_publish.PublishError):
+                    dashboard_publish._push_to_remote(
+                        repo_root=dashboard_publish.PROJECT_ROOT, remote="origin", branch="main", log=lambda _: None,
+                    )
+                push_mock.assert_called_once()
+                sleep_mock.assert_not_called()
+
+    def test_successful_push_does_not_retry_network_words_in_output(self) -> None:
+        self.assertFalse(dashboard_publish._retryable_push(
+            dashboard_publish.CommandResult(0, "remote: fixed connection timed out message"),
+        ))
+
     def test_publish_scope_includes_dashboard_target_config(self) -> None:
         self.assertIn("config/dashboard_targets.json", dashboard_publish.PUBLISH_TARGETS)
 

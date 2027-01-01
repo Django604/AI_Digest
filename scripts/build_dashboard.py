@@ -479,7 +479,9 @@ def get_day_calendar_meta(value: date | None) -> dict[str, bool | str]:
     year_rules = OFFICIAL_HOLIDAY_RULES.get(value.year, {})
     holidays = year_rules.get("holidays", set())
     makeup_workdays = year_rules.get("makeup_workdays", set())
-    is_holiday = value in holidays or value in SPECIAL_DAY_OFFS
+    # Fixed statutory dates remain holidays before annual leave / make-up schedules are loaded.
+    fixed_holiday = (value.month, value.day) in {(1, 1), (5, 1), (5, 2), (10, 1), (10, 2), (10, 3)}
+    is_holiday = value in holidays or value in SPECIAL_DAY_OFFS or (value.year > max(OFFICIAL_HOLIDAY_RULES) and fixed_holiday)
     is_makeup_workday = value in makeup_workdays
     is_weekend = value.weekday() >= 5 and not is_holiday and not is_makeup_workday
     is_regular_workday = not is_holiday and not is_weekend and not is_makeup_workday
@@ -1390,6 +1392,13 @@ def build_arrival_series(
         if previous_report_index is not None
         else [None] * len(previous_daily)
     )
+    # When a shorter month closes, include the remaining days in the comparison total only.
+    if comparison_period == "month" and report_date == dates[-1]:
+        previous_start = previous_month(report_date)
+        if month_end(previous_start).day > report_date.day and previous_cumulative[-1] is not None:
+            previous_cumulative[-1] += sum(
+                comparison_map.get(day) or 0 for day in month_dates(previous_start)[report_date.day:]
+            )
 
     return {
         "dates": dates,
@@ -1905,7 +1914,7 @@ def write_monthly_archive(
     month_entries.sort(key=lambda item: str(item.get("key") or ""), reverse=True)
     index_payload = {
         "generatedAt": datetime.now().isoformat(timespec="seconds"),
-        "latestMonth": report_month,
+        "latestMonth": month_entries[0]["key"],
         "months": month_entries,
     }
     index_path.parent.mkdir(parents=True, exist_ok=True)

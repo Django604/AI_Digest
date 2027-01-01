@@ -15,12 +15,12 @@ from typing import Any, Callable
 from urllib.parse import parse_qs, unquote, urlparse
 
 try:
-    from .build_dashboard import build_column_calendar_meta, month_key, write_monthly_archive
+    from .build_dashboard import aligned_previous_year_date, build_column_calendar_meta, month_key, write_monthly_archive
     from .dashboard_publish import PublishError, resolve_publish_commit_message
     from .fetch_daily_data import format_business_date, parse_business_date, run_update
     from .scheduled_update_runner import ScheduledUpdateLock, build_lock_path, run_publish_step
 except ImportError:  # pragma: no cover - script entrypoint fallback
-    from build_dashboard import build_column_calendar_meta, month_key, write_monthly_archive
+    from build_dashboard import aligned_previous_year_date, build_column_calendar_meta, month_key, write_monthly_archive
     from dashboard_publish import PublishError, resolve_publish_commit_message
     from fetch_daily_data import format_business_date, parse_business_date, run_update
     from scheduled_update_runner import ScheduledUpdateLock, build_lock_path, run_publish_step
@@ -247,6 +247,11 @@ def build_blank_month_payload(payload: dict[str, Any], summary: dict[str, Any], 
 
 def build_blank_month_summary(summary: dict[str, Any], blank_payload: dict[str, Any], month_date: date) -> dict[str, Any]:
     blank_summary = copy.deepcopy(summary)
+    # The source summary points to the month that was just archived.
+    if isinstance(blank_summary.get("outputs"), dict):
+        blank_summary["outputs"] = {
+            key: value for key, value in blank_summary["outputs"].items() if not key.startswith("archive")
+        }
     generated_at = str(summary.get("generatedAt") or datetime.now().isoformat(timespec="seconds"))
     month_start = month_date.replace(day=1)
     dashboards = blank_payload.get("dashboards", {})
@@ -303,6 +308,8 @@ def blank_dashboard_for_month(dashboard: Any, month_start: date) -> None:
     for section in sections:
         if not isinstance(section, dict):
             continue
+        for card in section.get("summary", {}).get("cards", []):
+            card.update(value=None, displayValue="-", note="")
         trend = section.get("trend")
         if isinstance(trend, dict):
             blank_trend_for_month(trend, month_start)
@@ -362,6 +369,8 @@ def blank_trend_for_month(trend: dict[str, Any], month_start: date) -> None:
                 row["displayValues"] = [format_sheet_date(item) for item in dates]
             elif row_key == "previousDate":
                 row["displayValues"] = [format_sheet_date(item) for item in previous_dates]
+            elif row_key == "samePeriodDate":
+                row["displayValues"] = [format_sheet_date(aligned_previous_year_date(item)) for item in dates]
             else:
                 row["displayValues"] = list(empty_values)
 
@@ -435,26 +444,25 @@ def ensure_source_month_entry(
     source_month = month_key(source_updated_at.date())
     blank_dashboard_path = MONTHLY_ARCHIVE_DIR / source_month / "dashboard.json"
     blank_summary_path = MONTHLY_ARCHIVE_DIR / source_month / "dashboard.summary.json"
+    month_entries = [item for item in current_index.get("months", []) if isinstance(item, dict)]
+    existing_entry = next((item for item in month_entries if item.get("key") == source_month), None)
+    # Repeating a December archive must never replace real January data with a placeholder.
+    if existing_entry and not existing_entry.get("blankMonth"):
+        return current_index, False
+    for path, section in ((blank_dashboard_path, "meta"), (blank_summary_path, None)):
+        if path.exists():
+            stored = load_json_payload(path)
+            metadata = stored.get(section, {}) if section else stored
+            if not metadata.get("blankMonth"):
+                raise ValueError(f"{source_month} 已有归档数据，请核对月度索引，未写入空白面板。")
+    if existing_entry and blank_dashboard_path.exists() and blank_summary_path.exists():
+        return current_index, False
+
     blank_payload = build_blank_month_payload(payload, summary, source_updated_at.date())
     blank_summary = build_blank_month_summary(summary, blank_payload, source_updated_at.date())
     write_json_payload(blank_dashboard_path, blank_payload)
     write_json_payload(blank_summary_path, blank_summary)
-
-    month_entries = [item for item in current_index.get("months", []) if isinstance(item, dict)]
-    existing_entry = next((item for item in month_entries if normalize_month_key(str(item.get("key") or "")) == source_month), None)
     if existing_entry:
-        current_index["latestMonth"] = source_month
-        existing_entry.update(
-            {
-                "dashboardPath": build_docs_data_url(blank_dashboard_path),
-                "summaryPath": build_docs_data_url(blank_summary_path),
-                "reportDate": source_updated_at.date().isoformat(),
-                "reportDateLabel": f"{source_updated_at.year} 年 {source_updated_at.month} 月待更新",
-                "generatedAt": blank_summary.get("generatedAt"),
-                "liveSourceMonth": True,
-                "blankMonth": True,
-            }
-        )
         return current_index, False
 
     month_entries.append(
@@ -476,7 +484,7 @@ def ensure_source_month_entry(
     current_index.update(
         {
             "generatedAt": datetime.now().isoformat(timespec="seconds"),
-            "latestMonth": source_month,
+            "latestMonth": month_entries[0]["key"],
             "months": month_entries,
         }
     )
@@ -500,7 +508,7 @@ def archive_current_dashboard_month() -> dict[str, Any]:
 
     if source_updated_at is not None and source_updated_at.day == 1:
         source_month = month_key(source_updated_at.date())
-        if source_month != archived_month:
+        if source_month > archived_month:
             current_index = load_json_payload(MONTHLY_ARCHIVE_INDEX_PATH)
             updated_index, new_month_opened = ensure_source_month_entry(
                 source_updated_at=source_updated_at,

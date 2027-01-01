@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import errno
 import json
 import shutil
 import unittest
@@ -160,6 +161,77 @@ class FetchDailyDataTests(unittest.TestCase):
         self.assertEqual(attempts, 2)
         self.assertEqual(resolved, output_dir)
 
+    def test_denied_ice_reports_stop_before_retry_or_workbook_update(self) -> None:
+        def rejected(name):
+            return f"《{name}》处理失败，已跳过当前报表。原因：403 Client Error: Forbidden for url: https://example.test/"
+
+        with (
+            patch("scripts.fetch_daily_data.build_runtime_dir", return_value=self.temp_root / "runtime"),
+            patch("scripts.fetch_daily_data.subprocess.Popen") as process,
+            patch("scripts.fetch_daily_data.time.sleep") as sleep,
+            patch("scripts.fetch_daily_data.replace_workbook_sheets") as write,
+            patch("scripts.fetch_daily_data.rebuild_dashboard") as rebuild,
+        ):
+            def export(command, **kwargs):
+                folder = Path(command[command.index("--output-dir") + 1]) / "exports"
+                child = process.return_value
+                child.wait.return_value = 0
+                if folder.parent.name == "nev":
+                    for name in ("全国按日", "全国按日-同期"):
+                        (folder / f"{name}-1231.xlsx").touch()
+                    child.stdout = []
+                else:
+                    child.stdout = [rejected("全国按日ICE-同期"), rejected("全国按日ICE")] + ["结束"] * 15
+                return child
+
+            process.side_effect = export
+            with self.assertRaisesRegex(PermissionError, "HTTP 403.*全国按日ICE、全国按日ICE-同期") as error:
+                run_update(business_date=date(2026, 12, 31), max_attempts=3, log=lambda _: None)
+            self.assertNotIn("https://", str(error.exception))
+            self.assertEqual(process.call_count, 2)
+            sleep.assert_not_called()
+            write.assert_not_called()
+            rebuild.assert_not_called()
+
+    def test_ice_platform_permissions_stop_retry_without_forwarding_login_overrides(self) -> None:
+        task = next(task for task in FETCH_TASKS if task.output_subdir == "ice")
+        with patch("scripts.fetch_daily_data.subprocess.Popen") as process, patch("scripts.fetch_daily_data.time.sleep") as sleep:
+            process.return_value.wait.return_value = errno.EACCES
+            process.return_value.stdout = ["取数平台查询 ICE 报表被上游拒绝（HTTP 403）"]
+            with self.assertRaisesRegex(PermissionError, "HTTP 403"):
+                run_fetch_task(task, business_date=date(2026, 12, 31), runtime_root=self.temp_root,
+                               log=lambda _: None, headless=True, username="override", password="unused",
+                               chrome_path=None, max_attempts=3)
+            process.assert_called_once()
+            command = process.call_args.args[0]
+            self.assertNotIn("--username", command)
+            self.assertNotIn("--password", command)
+            sleep.assert_not_called()
+
+    def test_ice_arrival_retries_wrong_year_and_accepts_zero_on_new_year(self) -> None:
+        task = next(task for task in FETCH_TASKS if task.output_subdir == "arrival-ice")
+        output = self.temp_root / task.output_subdir / "exports"
+
+        def export(filename, year, month, days, value):
+            book = Workbook()
+            for day in range(1, days + 1):
+                book.active.append([f"{year}年{month}月{day}日", value])
+            book.save(output / filename)
+            book.close()
+
+        def download(*_args):
+            export("来店本期-0101.xlsx", 2027, 1, 1, 0)
+            export("来店上期-1231.xlsx", 2026, 12, 31, 20)
+            export("来店同期-0101.xlsx", 2027 if stream.call_count == 1 else 2026, 1, 31, 10)
+
+        with (
+            patch("scripts.fetch_daily_data.stream_subprocess", side_effect=download) as stream,
+            patch("scripts.fetch_daily_data.time.sleep"),
+        ):
+            run_fetch_task(task, business_date=date(2027, 1, 1), runtime_root=self.temp_root,
+                           log=lambda _: None, headless=True, username=None, password=None, chrome_path=None)
+        self.assertEqual(stream.call_count, 2)
+
     def test_run_fetch_task_does_not_retry_when_upstream_date_is_not_ready(self) -> None:
         task = FetchTask(
             label="NEV 来店",
@@ -198,6 +270,7 @@ class FetchDailyDataTests(unittest.TestCase):
 
         def fake_run_fetch_task(task, **_kwargs):
             fetched_tasks.append(task.label)
+            self.assertEqual(_kwargs["headless"], task.output_subdir != "ice")
             output_dir = runtime_dir / task.output_subdir / "exports"
             output_dir.mkdir(parents=True, exist_ok=True)
             export_names = {
@@ -224,6 +297,7 @@ class FetchDailyDataTests(unittest.TestCase):
                 log=lambda _message: None,
                 keep_runtime=True,
                 leads_only=True,
+                show_ice_browser=True,
             )
 
         self.assertEqual(fetched_tasks, ["NEV 全国按日", "ICE 全国按日"])
