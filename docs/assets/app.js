@@ -1519,9 +1519,10 @@ function formatBriefLine(line) {
     return token;
   });
 
-  const highlighted = protectedLine.replace(/(?<![A-Za-z])(-?\d[\d,]*(?:\.\d+)?%?)(?![A-Za-z])/g, (match) => {
+  const highlighted = protectedLine.replace(/(?<![A-Za-z])-?\d[\d,]*(?:\.\d+)?%?(?![A-Za-z])/g, (match, offset) => {
     const className = match.startsWith("-") ? "brief-number is-negative" : "brief-number";
-    const leadingSpace = match.startsWith("-") ? "" : " ";
+    const isTargetMonth = protectedLine.slice(0, offset).endsWith("管控目标") && protectedLine.startsWith("月值", offset + match.length);
+    const leadingSpace = match.startsWith("-") || isTargetMonth ? "" : " ";
     return `${leadingSpace}<span class="${className}">${match}</span>`;
   });
 

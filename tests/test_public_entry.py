@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 import unittest
 import xml.etree.ElementTree as element_tree
 from pathlib import Path
@@ -94,6 +96,23 @@ class PublicEntryTests(unittest.TestCase):
         self.assertIn('class="brief-page-secondary-line"', source)
         self.assertIn(".brief-page-secondary-line", styles)
         self.assertIn("white-space: normal;", styles)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required to run the brief formatter")
+    def test_brief_html_keeps_the_exact_ccl_target_note(self) -> None:
+        source = APP_SCRIPT.read_text(encoding="utf-8")
+        formatter = source[source.index("function formatBriefLine("):source.index("function normalizeBriefSections(")]
+        escape = source[source.index("function escapeHtml("):source.index("function escapeXml(")]
+        for month in (1, 11):
+            note = f"（目标取值为CCL输入的管控目标{month}月值）"
+            line = json.dumps(f"同比 -22.3%，环比 31.5%{note}")
+            html = subprocess.run(
+                ["node", "-"], input=escape + formatter + f"console.log(formatBriefLine({line}));",
+                encoding="utf-8", capture_output=True, check=True,
+            ).stdout
+            rendered = "".join(element_tree.fromstring(f"<p>{html}</p>").itertext()).strip()
+            self.assertTrue(rendered.endswith(note), rendered)
+            self.assertIn(f'<span class="brief-number">{month}</span>', html)
+            self.assertIn('class="brief-number is-negative"', html)
 
     def test_current_month_uses_live_dashboard_and_explicit_month_uses_archive(self) -> None:
         source = APP_SCRIPT.read_text(encoding="utf-8")
