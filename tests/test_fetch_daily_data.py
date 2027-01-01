@@ -391,7 +391,21 @@ class FetchDailyDataTests(unittest.TestCase):
             finally:
                 safe_close_workbook(updated)
 
-    def test_rebuild_dashboard_uses_business_date_override(self) -> None:
+    def test_rebuild_dashboard_refuses_to_publish_pending_data_as_an_update(self) -> None:
+        with patch("scripts.fetch_daily_data.build_payload", return_value={"meta": {"blankMonth": True}}):
+            with self.assertRaisesRegex(ValueError, "暂无本月实绩"):
+                rebuild_dashboard(
+                    business_date=date(2027, 1, 1),
+                    leads_path=LEADS_BOOK,
+                    arrival_path=ARRIVAL_BOOK,
+                    out_path=self.temp_root / "dashboard.json",
+                    summary_path=self.temp_root / "dashboard.summary.json",
+                    log=lambda _message: None,
+                )
+        self.assertFalse((self.temp_root / "dashboard.json").exists())
+
+    @patch("scripts.build_dashboard.load_ice_daily", return_value={date(2026, 4, 20): {"validLeads": 100}})
+    def test_rebuild_dashboard_uses_business_date_override(self, _ice_daily) -> None:
         out_path = self.temp_root / "dashboard.json"
         summary_path = self.temp_root / "dashboard.summary.json"
 
@@ -413,6 +427,8 @@ class FetchDailyDataTests(unittest.TestCase):
         archive_summary = json.loads((self.temp_root / "monthly" / "2026-04" / "dashboard.summary.json").read_text(encoding="utf-8"))
         archive_index = json.loads((self.temp_root / "monthly" / "index.json").read_text(encoding="utf-8"))
         self.assertEqual(payload["meta"]["reportDate"], "2026-04-20")
+        self.assertNotIn("blankMonth", payload["meta"])
+        self.assertIn("累计实绩 100", payload["dashboards"]["brief"]["briefing"]["generatedText"])
         self.assertEqual(summary["reportDate"], "2026-04-20")
         self.assertEqual(archive_payload["meta"]["reportDate"], "2026-04-20")
         self.assertEqual(archive_summary["reportDate"], "2026-04-20")

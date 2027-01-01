@@ -4,20 +4,21 @@
     "workbookName": "NEV+ICE_xsai.xlsm",
     "arrivalWorkbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_ldai.xlsm",
     "arrivalWorkbookName": "NEV+ICE_ldai.xlsm",
-    "generatedAt": "2027-01-01T14:12:26",
-    "workbookModifiedAt": "2027-01-01T14:12:20",
+    "generatedAt": "2027-01-02T02:24:08",
+    "workbookModifiedAt": "2027-01-02T02:15:24",
     "reportDate": "2027-01-01",
     "reportDateLabel": "2027 年 1 月待更新",
-    "dataRangeStart": "2027-01-01",
-    "dataRangeEnd": "2027-01-31",
     "blankMonth": true,
-    "blankMonthReason": "新月份数据尚未刷新。"
+    "blankMonthReason": "本月实绩待更新。",
+    "dataRangeStart": null,
+    "dataRangeEnd": null
   },
   "analysis": {
-    "sheetCount": 9,
+    "sheetCount": 10,
     "sheetNames": [
       "参数",
-      "目标竖版",
+      "2026年目标竖版",
+      "2027年目标",
       "全车有效线索管控",
       "全国按日NEV",
       "全国按日NEV-同期",
@@ -54,16 +55,59 @@
       "briefing": {
         "id": "daily-brief",
         "title": "每日简报",
-        "headline": "1 月数据待更新",
-        "dateLabel": "01",
+        "headline": "1 月实绩待更新",
+        "dateLabel": "01.01",
         "reportDate": "2027-01-01",
-        "sections": [],
-        "generatedText": "",
+        "sections": [
+          {
+            "kind": "intro",
+            "title": "开场",
+            "lines": [
+              "1 月实绩待更新"
+            ]
+          },
+          {
+            "kind": "valid-leads",
+            "title": "全车系有效线索",
+            "lines": [
+              "本月目标 568,408，实绩待更新（目标取值为CCL输入的管控目标1月值）"
+            ]
+          },
+          {
+            "kind": "nev",
+            "title": "NEV新增线索",
+            "lines": [
+              "本月目标 377,089，实绩待更新"
+            ],
+            "note": "（目标取值为GTM输入的管控目标1月值）"
+          },
+          {
+            "kind": "arrival",
+            "title": "来店简报",
+            "lines": [
+              "实绩待更新"
+            ],
+            "sourceSheets": [
+              "NEV本期来店",
+              "NEV上期来店",
+              "ICE本期来店",
+              "ICE上期来店"
+            ]
+          }
+        ],
+        "generatedText": "1 月实绩待更新\n\n【全车系有效线索】\n本月目标 568,408，实绩待更新（目标取值为CCL输入的管控目标1月值）\n\n【NEV新增线索】\n本月目标 377,089，实绩待更新\n（目标取值为GTM输入的管控目标1月值）\n\n【来店简报】\n实绩待更新",
         "arrivalBrief": {
           "kind": "arrival",
           "title": "来店简报",
-          "lines": [],
-          "sourceSheets": []
+          "lines": [
+            "实绩待更新"
+          ],
+          "sourceSheets": [
+            "NEV本期来店",
+            "NEV上期来店",
+            "ICE本期来店",
+            "ICE上期来店"
+          ]
         }
       },
       "sections": []
@@ -89,32 +133,37 @@
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "本月目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 568408,
+                  "displayValue": "568,408"
                 },
                 {
                   "label": "累计达成率",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "同比",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "环比",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -1181,8 +1230,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 150000,
+              "cumulativeAxisMax": 900000,
               "seriesDefinitions": [
                 {
                   "key": "previousActual",
@@ -1354,8 +1403,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -1382,8 +1430,8 @@
               },
               {
                 "label": "累计目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 12515,
+                "displayValue": "12,515",
                 "note": ""
               },
               {
@@ -1406,8 +1454,8 @@
               },
               {
                 "label": "当日目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 12515,
+                "displayValue": "12,515",
                 "note": ""
               },
               {
@@ -1426,18 +1474,19 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月NEV 5车新增线索趋势",
+            "chartTitle": "1 月NEV 5车新增线索趋势",
             "summary": {
               "items": [
                 {
                   "label": "累计目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 12515,
+                  "displayValue": "12,515"
                 },
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -1447,18 +1496,20 @@
                 },
                 {
                   "label": "当日目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 12515,
+                  "displayValue": "12,515"
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -2110,37 +2161,37 @@
                   "key": "target",
                   "label": "本期目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "12515",
+                    "12097",
+                    "12373",
+                    "11528",
+                    "11260",
+                    "11257",
+                    "11390",
+                    "10846",
+                    "11417",
+                    "12120",
+                    "11640",
+                    "11905",
+                    "11943",
+                    "11711",
+                    "11082",
+                    "11606",
+                    "13052",
+                    "12447",
+                    "12126",
+                    "12409",
+                    "12487",
+                    "11687",
+                    "12388",
+                    "13560",
+                    "12969",
+                    "12940",
+                    "12695",
+                    "12882",
+                    "12219",
+                    "13424",
+                    "13114"
                   ]
                 },
                 {
@@ -2221,37 +2272,37 @@
                   "key": "cumulativeTarget",
                   "label": "本期累计目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "12515",
+                    "24612",
+                    "36985",
+                    "48513",
+                    "59773",
+                    "71030",
+                    "82420",
+                    "93266",
+                    "104683",
+                    "116803",
+                    "128443",
+                    "140348",
+                    "152291",
+                    "164002",
+                    "175084",
+                    "186690",
+                    "199742",
+                    "212189",
+                    "224315",
+                    "236724",
+                    "249211",
+                    "260898",
+                    "273286",
+                    "286846",
+                    "299815",
+                    "312755",
+                    "325450",
+                    "338332",
+                    "350551",
+                    "363975",
+                    "377089"
                   ]
                 },
                 {
@@ -2365,8 +2416,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 20000,
+              "cumulativeAxisMax": 450000,
               "series": {
                 "previousActual": [
                   null,
@@ -2402,37 +2453,37 @@
                   null
                 ],
                 "target": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  12515,
+                  12097,
+                  12373,
+                  11528,
+                  11260,
+                  11257,
+                  11390,
+                  10846,
+                  11417,
+                  12120,
+                  11640,
+                  11905,
+                  11943,
+                  11711,
+                  11082,
+                  11606,
+                  13052,
+                  12447,
+                  12126,
+                  12409,
+                  12487,
+                  11687,
+                  12388,
+                  13560,
+                  12969,
+                  12940,
+                  12695,
+                  12882,
+                  12219,
+                  13424,
+                  13114
                 ],
                 "actual": [
                   null,
@@ -2501,37 +2552,37 @@
                   null
                 ],
                 "cumulativeTarget": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  12515,
+                  24612,
+                  36985,
+                  48513,
+                  59773,
+                  71030,
+                  82420,
+                  93266,
+                  104683,
+                  116803,
+                  128443,
+                  140348,
+                  152291,
+                  164002,
+                  175084,
+                  186690,
+                  199742,
+                  212189,
+                  224315,
+                  236724,
+                  249211,
+                  260898,
+                  273286,
+                  286846,
+                  299815,
+                  312755,
+                  325450,
+                  338332,
+                  350551,
+                  363975,
+                  377089
                 ],
                 "cumulativeActual": [
                   null,
@@ -2568,8 +2619,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -2588,8 +2638,8 @@
               },
               {
                 "label": "累计目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 3892,
+                "displayValue": "3,892",
                 "note": ""
               },
               {
@@ -2612,8 +2662,8 @@
               },
               {
                 "label": "当日目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 3892,
+                "displayValue": "3,892",
                 "note": ""
               },
               {
@@ -2632,18 +2682,19 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月NX7新增线索趋势",
+            "chartTitle": "1 月NX7新增线索趋势",
             "summary": {
               "items": [
                 {
                   "label": "累计目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 3892,
+                  "displayValue": "3,892"
                 },
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -2653,18 +2704,20 @@
                 },
                 {
                   "label": "当日目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 3892,
+                  "displayValue": "3,892"
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -3316,37 +3369,37 @@
                   "key": "target",
                   "label": "本期目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "3892",
+                    "3774",
+                    "3834",
+                    "3883",
+                    "3768",
+                    "3852",
+                    "3871",
+                    "3443",
+                    "3604",
+                    "4119",
+                    "3940",
+                    "4033",
+                    "4064",
+                    "3997",
+                    "3528",
+                    "3698",
+                    "4402",
+                    "4221",
+                    "4165",
+                    "4253",
+                    "4277",
+                    "3755",
+                    "4014",
+                    "4633",
+                    "4433",
+                    "4430",
+                    "4292",
+                    "4370",
+                    "3876",
+                    "4533",
+                    "4421"
                   ]
                 },
                 {
@@ -3427,37 +3480,37 @@
                   "key": "cumulativeTarget",
                   "label": "本期累计目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "3892",
+                    "7666",
+                    "11500",
+                    "15383",
+                    "19151",
+                    "23003",
+                    "26874",
+                    "30317",
+                    "33921",
+                    "38040",
+                    "41980",
+                    "46013",
+                    "50077",
+                    "54074",
+                    "57602",
+                    "61300",
+                    "65702",
+                    "69923",
+                    "74088",
+                    "78341",
+                    "82618",
+                    "86373",
+                    "90387",
+                    "95020",
+                    "99453",
+                    "103883",
+                    "108175",
+                    "112545",
+                    "116421",
+                    "120954",
+                    "125375"
                   ]
                 },
                 {
@@ -3571,8 +3624,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 10000,
+              "cumulativeAxisMax": 200000,
               "series": {
                 "previousActual": [
                   null,
@@ -3608,37 +3661,37 @@
                   null
                 ],
                 "target": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  3892,
+                  3774,
+                  3834,
+                  3883,
+                  3768,
+                  3852,
+                  3871,
+                  3443,
+                  3604,
+                  4119,
+                  3940,
+                  4033,
+                  4064,
+                  3997,
+                  3528,
+                  3698,
+                  4402,
+                  4221,
+                  4165,
+                  4253,
+                  4277,
+                  3755,
+                  4014,
+                  4633,
+                  4433,
+                  4430,
+                  4292,
+                  4370,
+                  3876,
+                  4533,
+                  4421
                 ],
                 "actual": [
                   null,
@@ -3707,37 +3760,37 @@
                   null
                 ],
                 "cumulativeTarget": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  3892,
+                  7666,
+                  11500,
+                  15383,
+                  19151,
+                  23003,
+                  26874,
+                  30317,
+                  33921,
+                  38040,
+                  41980,
+                  46013,
+                  50077,
+                  54074,
+                  57602,
+                  61300,
+                  65702,
+                  69923,
+                  74088,
+                  78341,
+                  82618,
+                  86373,
+                  90387,
+                  95020,
+                  99453,
+                  103883,
+                  108175,
+                  112545,
+                  116421,
+                  120954,
+                  125375
                 ],
                 "cumulativeActual": [
                   null,
@@ -3774,8 +3827,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -3794,8 +3846,8 @@
               },
               {
                 "label": "累计目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 3148,
+                "displayValue": "3,148",
                 "note": ""
               },
               {
@@ -3818,8 +3870,8 @@
               },
               {
                 "label": "当日目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 3148,
+                "displayValue": "3,148",
                 "note": ""
               },
               {
@@ -3838,18 +3890,19 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月NX8新增线索趋势",
+            "chartTitle": "1 月NX8新增线索趋势",
             "summary": {
               "items": [
                 {
                   "label": "累计目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 3148,
+                  "displayValue": "3,148"
                 },
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -3859,18 +3912,20 @@
                 },
                 {
                   "label": "当日目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 3148,
+                  "displayValue": "3,148"
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -4522,37 +4577,37 @@
                   "key": "target",
                   "label": "本期目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "3148",
+                    "3035",
+                    "3125",
+                    "2788",
+                    "2736",
+                    "2669",
+                    "2712",
+                    "2657",
+                    "2848",
+                    "2918",
+                    "2813",
+                    "2873",
+                    "2865",
+                    "2802",
+                    "2742",
+                    "2867",
+                    "3156",
+                    "2981",
+                    "2871",
+                    "2944",
+                    "2952",
+                    "2848",
+                    "3023",
+                    "3242",
+                    "3078",
+                    "3065",
+                    "3051",
+                    "3081",
+                    "3024",
+                    "3226",
+                    "3164"
                   ]
                 },
                 {
@@ -4633,37 +4688,37 @@
                   "key": "cumulativeTarget",
                   "label": "本期累计目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "3148",
+                    "6183",
+                    "9308",
+                    "12096",
+                    "14832",
+                    "17501",
+                    "20213",
+                    "22870",
+                    "25718",
+                    "28636",
+                    "31449",
+                    "34322",
+                    "37187",
+                    "39989",
+                    "42731",
+                    "45598",
+                    "48754",
+                    "51735",
+                    "54606",
+                    "57550",
+                    "60502",
+                    "63350",
+                    "66373",
+                    "69615",
+                    "72693",
+                    "75758",
+                    "78809",
+                    "81890",
+                    "84914",
+                    "88140",
+                    "91304"
                   ]
                 },
                 {
@@ -4777,8 +4832,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 4000,
+              "cumulativeAxisMax": 100000,
               "series": {
                 "previousActual": [
                   null,
@@ -4814,37 +4869,37 @@
                   null
                 ],
                 "target": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  3148,
+                  3035,
+                  3125,
+                  2788,
+                  2736,
+                  2669,
+                  2712,
+                  2657,
+                  2848,
+                  2918,
+                  2813,
+                  2873,
+                  2865,
+                  2802,
+                  2742,
+                  2867,
+                  3156,
+                  2981,
+                  2871,
+                  2944,
+                  2952,
+                  2848,
+                  3023,
+                  3242,
+                  3078,
+                  3065,
+                  3051,
+                  3081,
+                  3024,
+                  3226,
+                  3164
                 ],
                 "actual": [
                   null,
@@ -4913,37 +4968,37 @@
                   null
                 ],
                 "cumulativeTarget": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  3148,
+                  6183,
+                  9308,
+                  12096,
+                  14832,
+                  17501,
+                  20213,
+                  22870,
+                  25718,
+                  28636,
+                  31449,
+                  34322,
+                  37187,
+                  39989,
+                  42731,
+                  45598,
+                  48754,
+                  51735,
+                  54606,
+                  57550,
+                  60502,
+                  63350,
+                  66373,
+                  69615,
+                  72693,
+                  75758,
+                  78809,
+                  81890,
+                  84914,
+                  88140,
+                  91304
                 ],
                 "cumulativeActual": [
                   null,
@@ -4980,8 +5035,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -5000,8 +5054,8 @@
               },
               {
                 "label": "累计目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 2243,
+                "displayValue": "2,243",
                 "note": ""
               },
               {
@@ -5024,8 +5078,8 @@
               },
               {
                 "label": "当日目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 2243,
+                "displayValue": "2,243",
                 "note": ""
               },
               {
@@ -5044,18 +5098,19 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月N7新增线索趋势",
+            "chartTitle": "1 月N7新增线索趋势",
             "summary": {
               "items": [
                 {
                   "label": "累计目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 2243,
+                  "displayValue": "2,243"
                 },
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -5065,18 +5120,20 @@
                 },
                 {
                   "label": "当日目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 2243,
+                  "displayValue": "2,243"
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -5728,37 +5785,37 @@
                   "key": "target",
                   "label": "本期目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "2243",
+                    "2150",
+                    "2218",
+                    "2035",
+                    "1985",
+                    "1952",
+                    "2002",
+                    "1938",
+                    "1966",
+                    "2030",
+                    "1994",
+                    "2042",
+                    "2040",
+                    "1992",
+                    "1919",
+                    "1994",
+                    "2238",
+                    "2167",
+                    "2087",
+                    "2143",
+                    "2153",
+                    "2046",
+                    "2120",
+                    "2311",
+                    "2259",
+                    "2250",
+                    "2237",
+                    "2258",
+                    "2185",
+                    "2350",
+                    "2315"
                   ]
                 },
                 {
@@ -5839,37 +5896,37 @@
                   "key": "cumulativeTarget",
                   "label": "本期累计目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "2243",
+                    "4393",
+                    "6611",
+                    "8646",
+                    "10631",
+                    "12583",
+                    "14585",
+                    "16523",
+                    "18489",
+                    "20519",
+                    "22513",
+                    "24555",
+                    "26595",
+                    "28587",
+                    "30506",
+                    "32500",
+                    "34738",
+                    "36905",
+                    "38992",
+                    "41135",
+                    "43288",
+                    "45334",
+                    "47454",
+                    "49765",
+                    "52024",
+                    "54274",
+                    "56511",
+                    "58769",
+                    "60954",
+                    "63304",
+                    "65619"
                   ]
                 },
                 {
@@ -5983,8 +6040,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 3000,
+              "cumulativeAxisMax": 70000,
               "series": {
                 "previousActual": [
                   null,
@@ -6020,37 +6077,37 @@
                   null
                 ],
                 "target": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  2243,
+                  2150,
+                  2218,
+                  2035,
+                  1985,
+                  1952,
+                  2002,
+                  1938,
+                  1966,
+                  2030,
+                  1994,
+                  2042,
+                  2040,
+                  1992,
+                  1919,
+                  1994,
+                  2238,
+                  2167,
+                  2087,
+                  2143,
+                  2153,
+                  2046,
+                  2120,
+                  2311,
+                  2259,
+                  2250,
+                  2237,
+                  2258,
+                  2185,
+                  2350,
+                  2315
                 ],
                 "actual": [
                   null,
@@ -6119,37 +6176,37 @@
                   null
                 ],
                 "cumulativeTarget": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  2243,
+                  4393,
+                  6611,
+                  8646,
+                  10631,
+                  12583,
+                  14585,
+                  16523,
+                  18489,
+                  20519,
+                  22513,
+                  24555,
+                  26595,
+                  28587,
+                  30506,
+                  32500,
+                  34738,
+                  36905,
+                  38992,
+                  41135,
+                  43288,
+                  45334,
+                  47454,
+                  49765,
+                  52024,
+                  54274,
+                  56511,
+                  58769,
+                  60954,
+                  63304,
+                  65619
                 ],
                 "cumulativeActual": [
                   null,
@@ -6186,8 +6243,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -6206,8 +6262,8 @@
               },
               {
                 "label": "累计目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 114,
+                "displayValue": "114",
                 "note": ""
               },
               {
@@ -6230,8 +6286,8 @@
               },
               {
                 "label": "当日目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 114,
+                "displayValue": "114",
                 "note": ""
               },
               {
@@ -6250,18 +6306,19 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月N6新增线索趋势",
+            "chartTitle": "1 月N6新增线索趋势",
             "summary": {
               "items": [
                 {
                   "label": "累计目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 114,
+                  "displayValue": "114"
                 },
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -6271,18 +6328,20 @@
                 },
                 {
                   "label": "当日目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 114,
+                  "displayValue": "114"
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -6934,37 +6993,37 @@
                   "key": "target",
                   "label": "本期目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "114",
+                    "113",
+                    "113",
+                    "68",
+                    "68",
+                    "69",
+                    "69",
+                    "70",
+                    "113",
+                    "112",
+                    "71",
+                    "71",
+                    "71",
+                    "71",
+                    "71",
+                    "112",
+                    "112",
+                    "71",
+                    "73",
+                    "73",
+                    "73",
+                    "73",
+                    "112",
+                    "110",
+                    "73",
+                    "73",
+                    "73",
+                    "73",
+                    "73",
+                    "110",
+                    "73"
                   ]
                 },
                 {
@@ -7045,37 +7104,37 @@
                   "key": "cumulativeTarget",
                   "label": "本期累计目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "114",
+                    "227",
+                    "340",
+                    "408",
+                    "476",
+                    "545",
+                    "614",
+                    "684",
+                    "797",
+                    "909",
+                    "980",
+                    "1051",
+                    "1122",
+                    "1193",
+                    "1264",
+                    "1376",
+                    "1488",
+                    "1559",
+                    "1632",
+                    "1705",
+                    "1778",
+                    "1851",
+                    "1963",
+                    "2073",
+                    "2146",
+                    "2219",
+                    "2292",
+                    "2365",
+                    "2438",
+                    "2548",
+                    "2621"
                   ]
                 },
                 {
@@ -7189,8 +7248,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 2000,
+              "cumulativeAxisMax": 40000,
               "series": {
                 "previousActual": [
                   null,
@@ -7226,37 +7285,37 @@
                   null
                 ],
                 "target": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  114,
+                  113,
+                  113,
+                  68,
+                  68,
+                  69,
+                  69,
+                  70,
+                  113,
+                  112,
+                  71,
+                  71,
+                  71,
+                  71,
+                  71,
+                  112,
+                  112,
+                  71,
+                  73,
+                  73,
+                  73,
+                  73,
+                  112,
+                  110,
+                  73,
+                  73,
+                  73,
+                  73,
+                  73,
+                  110,
+                  73
                 ],
                 "actual": [
                   null,
@@ -7325,37 +7384,37 @@
                   null
                 ],
                 "cumulativeTarget": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  114,
+                  227,
+                  340,
+                  408,
+                  476,
+                  545,
+                  614,
+                  684,
+                  797,
+                  909,
+                  980,
+                  1051,
+                  1122,
+                  1193,
+                  1264,
+                  1376,
+                  1488,
+                  1559,
+                  1632,
+                  1705,
+                  1778,
+                  1851,
+                  1963,
+                  2073,
+                  2146,
+                  2219,
+                  2292,
+                  2365,
+                  2438,
+                  2548,
+                  2621
                 ],
                 "cumulativeActual": [
                   null,
@@ -7392,8 +7451,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -7412,8 +7470,8 @@
               },
               {
                 "label": "累计目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 3118,
+                "displayValue": "3,118",
                 "note": ""
               },
               {
@@ -7436,8 +7494,8 @@
               },
               {
                 "label": "当日目标",
-                "value": null,
-                "displayValue": "-",
+                "value": 3118,
+                "displayValue": "3,118",
                 "note": ""
               },
               {
@@ -7456,18 +7514,19 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月天籁·鸿蒙座舱新增线索趋势",
+            "chartTitle": "1 月天籁·鸿蒙座舱新增线索趋势",
             "summary": {
               "items": [
                 {
                   "label": "累计目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 3118,
+                  "displayValue": "3,118"
                 },
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -7477,18 +7536,20 @@
                 },
                 {
                   "label": "当日目标",
-                  "value": null,
-                  "displayValue": "-"
+                  "value": 3118,
+                  "displayValue": "3,118"
                 },
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -8140,37 +8201,37 @@
                   "key": "target",
                   "label": "本期目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "3118",
+                    "3025",
+                    "3083",
+                    "2754",
+                    "2703",
+                    "2715",
+                    "2736",
+                    "2738",
+                    "2886",
+                    "2941",
+                    "2822",
+                    "2886",
+                    "2903",
+                    "2849",
+                    "2822",
+                    "2935",
+                    "3144",
+                    "3007",
+                    "2930",
+                    "2996",
+                    "3032",
+                    "2965",
+                    "3119",
+                    "3264",
+                    "3126",
+                    "3122",
+                    "3042",
+                    "3100",
+                    "3061",
+                    "3205",
+                    "3141"
                   ]
                 },
                 {
@@ -8251,37 +8312,37 @@
                   "key": "cumulativeTarget",
                   "label": "本期累计目标",
                   "displayValues": [
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-",
-                    "-"
+                    "3118",
+                    "6143",
+                    "9226",
+                    "11980",
+                    "14683",
+                    "17398",
+                    "20134",
+                    "22872",
+                    "25758",
+                    "28699",
+                    "31521",
+                    "34407",
+                    "37310",
+                    "40159",
+                    "42981",
+                    "45916",
+                    "49060",
+                    "52067",
+                    "54997",
+                    "57993",
+                    "61025",
+                    "63990",
+                    "67109",
+                    "70373",
+                    "73499",
+                    "76621",
+                    "79663",
+                    "82763",
+                    "85824",
+                    "89029",
+                    "92170"
                   ]
                 },
                 {
@@ -8395,8 +8456,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 4000,
+              "cumulativeAxisMax": 100000,
               "series": {
                 "previousActual": [
                   null,
@@ -8432,37 +8493,37 @@
                   null
                 ],
                 "target": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  3118,
+                  3025,
+                  3083,
+                  2754,
+                  2703,
+                  2715,
+                  2736,
+                  2738,
+                  2886,
+                  2941,
+                  2822,
+                  2886,
+                  2903,
+                  2849,
+                  2822,
+                  2935,
+                  3144,
+                  3007,
+                  2930,
+                  2996,
+                  3032,
+                  2965,
+                  3119,
+                  3264,
+                  3126,
+                  3122,
+                  3042,
+                  3100,
+                  3061,
+                  3205,
+                  3141
                 ],
                 "actual": [
                   null,
@@ -8531,37 +8592,37 @@
                   null
                 ],
                 "cumulativeTarget": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
+                  3118,
+                  6143,
+                  9226,
+                  11980,
+                  14683,
+                  17398,
+                  20134,
+                  22872,
+                  25758,
+                  28699,
+                  31521,
+                  34407,
+                  37310,
+                  40159,
+                  42981,
+                  45916,
+                  49060,
+                  52067,
+                  54997,
+                  57993,
+                  61025,
+                  63990,
+                  67109,
+                  70373,
+                  73499,
+                  76621,
+                  79663,
+                  82763,
+                  85824,
+                  89029,
+                  92170
                 ],
                 "cumulativeActual": [
                   null,
@@ -8598,8 +8659,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -8670,7 +8730,7 @@
             "auxiliary": []
           },
           "trend": {
-            "chartTitle": "1月ICE 有效线索趋势",
+            "chartTitle": "1 月ICE 有效线索趋势",
             "summary": {
               "items": [
                 {
@@ -8681,7 +8741,8 @@
                 {
                   "label": "累计实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计达成",
@@ -8697,12 +8758,14 @@
                 {
                   "label": "当日实绩",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日达成",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -9609,8 +9672,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 100000,
+              "cumulativeAxisMax": 500000,
               "series": {
                 "previousActual": [
                   null,
@@ -9812,8 +9875,7 @@
                 ]
               },
               "note": ""
-            },
-            "tableTitle": null
+            }
           },
           "note": "",
           "noteHasError": false
@@ -9844,32 +9906,38 @@
                 {
                   "label": "累计来店",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计上期来店",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "累计环比",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日来店",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "上期来店",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 },
                 {
                   "label": "当日环比",
                   "value": null,
-                  "displayValue": "-"
+                  "displayValue": "-",
+                  "note": ""
                 }
               ]
             },
@@ -10749,8 +10817,8 @@
                 "1/31"
               ],
               "reportDayIndex": 0,
-              "dailyAxisMax": 1000,
-              "cumulativeAxisMax": 1000,
+              "dailyAxisMax": 0,
+              "cumulativeAxisMax": 0,
               "hiddenSeriesKeys": [
                 "target",
                 "cumulativeTarget"

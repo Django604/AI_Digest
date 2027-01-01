@@ -72,7 +72,6 @@ SYLPHY_TARGET_OVERRIDES = {
 AGGREGATE_FIELDS = ("newLeads", "validLeads", "storeLeads", "arrivals", "leads", "orders", "deals")
 REQUIRED_LEADS_SHEETS = (
     "参数",
-    "目标竖版",
     "全国按日NEV",
     "全国按日NEV-同期",
     "全国按日ICE",
@@ -87,7 +86,6 @@ REQUIRED_ARRIVAL_SHEETS = (
     "ICE同期来店",
 )
 REQUIRED_HEADERS = {
-    "目标竖版": (2, ("合计",)),
     "全国按日NEV": (2, ("新增线索量", "有效线索量", "门店线索总量", "新增到店量")),
     "全国按日ICE": (1, ("按日", "线索总量", "有效线索量", "到店量", "订单量", "成交量")),
 }
@@ -402,6 +400,16 @@ def validate_workbook_structure(leads: Workbook, arrival: Workbook) -> None:
     validate_workbook_sheets(arrival, REQUIRED_ARRIVAL_SHEETS, "来店工作簿")
     for sheet_name, (row_index, headers) in REQUIRED_HEADERS.items():
         validate_sheet_headers(leads[sheet_name], row_index, headers, sheet_name)
+
+
+def resolve_nev_target_sheet(leads: Workbook, year: int):
+    candidates = (f"{year}年目标", f"{year}年目标竖版", "目标竖版")
+    for name in candidates:
+        if name in leads.sheetnames:
+            sheet = leads[name]
+            validate_sheet_headers(sheet, 2, ("合计",), name)
+            return sheet
+    raise ValueError(f"线索工作簿缺少 {year} 年 NEV 目标工作表，请核对 {'、'.join(candidates)}。")
 
 
 def resolve_report_date_fallback() -> date | None:
@@ -1186,6 +1194,13 @@ def build_valid_leads_brief(
     same_period_actuals: dict[date, dict[str, int | float | None]],
     monthly_target: int | float | None,
 ) -> dict[str, Any]:
+    target_note = f"（目标取值为CCL输入的管控目标{report_date.month}月值）"
+    if not current_actuals:
+        return {
+            "kind": "valid-leads",
+            "title": "全车系有效线索",
+            "lines": [f"本月目标 {fmt_count(monthly_target)}，实绩待更新{target_note}"],
+        }
     cumulative_actual = sum(
         (item.get("validLeads") or 0)
         for current_date, item in current_actuals.items()
@@ -1225,7 +1240,7 @@ def build_valid_leads_brief(
             (
                 f"累计实绩 {fmt_count(cumulative_actual)}，月度目标达成率 {fmt_percent(achievement)}；"
                 f"同比 {fmt_percent(yoy)}，环比 {fmt_percent(mom)}"
-                f"（目标取值为{report_date.month}月BSC指标）"
+                f"{target_note}"
             )
         ],
     }
@@ -1577,6 +1592,23 @@ def build_arrival_dashboard(report_date: date, arrival_maps: dict[str, dict[date
     }
 
 
+def show_pending_actuals(dashboards: dict[str, Any]) -> None:
+    """Keep the new month's targets without reporting missing source rows as zero."""
+    for dashboard in dashboards.values():
+        for section in dashboard["sections"]:
+            trend = section["trend"]
+            for item in [*section["summary"]["cards"], *trend["summary"]["items"]]:
+                if item["label"] not in {"本月目标", "累计目标", "当日目标"}:
+                    item.update(value=None, displayValue="-", note="")
+            for row in trend["matrix"]["rows"]:
+                if row["key"] not in {"target", "cumulativeTarget"} and not row["key"].endswith("Date"):
+                    row["displayValues"] = ["-"] * len(row["displayValues"])
+            series = trend["chart"]["series"]
+            for key, values in series.items():
+                if key not in {"target", "cumulativeTarget"}:
+                    series[key] = [None] * len(values)
+
+
 def build_payload(
     leads_path: Path,
     arrival_path: Path,
@@ -1595,7 +1627,8 @@ def build_payload(
         current_end = month_end(report_date)
         same_period_start = date(report_date.year - 1, report_date.month, 1)
         same_period_end = month_end(same_period_start)
-        nev_targets = load_nev_targets(leads["目标竖版"], current_start, current_end)
+        target_sheet = resolve_nev_target_sheet(leads, report_date.year)
+        nev_targets = load_nev_targets(target_sheet, current_start, current_end)
         nev_targets[NEW_PATHFINDER_MODEL] = resolve_new_pathfinder_targets(
             report_date,
             nev_targets.get(NEW_PATHFINDER_MODEL, {}),
@@ -1651,6 +1684,18 @@ def build_payload(
         valid_leads_total_previous = aggregate_daily_series(nev_all_previous, ice_previous)
         valid_leads_total_same_period = aggregate_daily_series(nev_all_same_period, ice_same_period)
         valid_leads_monthly_target = valid_leads_monthly_targets.get((report_date.year, report_date.month))
+        pending = not valid_leads_total_current and not any(
+            current_start <= day <= report_date for day in arrival_maps["total_current"]
+        )
+        if pending:
+            line_brief["headline"] = f"{report_date.month} 月实绩待更新"
+            line_brief["sections"][0]["lines"] = [line_brief["headline"]]
+            complete_targets = all(
+                len(nev_targets.get(model, {})) == current_end.day for _, _, model in core_models
+            )
+            target_text = f"本月目标 {fmt_count(sum(nev_total_targets.values()))}，" if complete_targets else ""
+            line_brief["sections"][1]["lines"] = [f"{target_text}实绩待更新"]
+            arrival_brief["lines"] = ["实绩待更新"]
         valid_leads_brief = build_valid_leads_brief(
             report_date,
             valid_leads_total_current,
@@ -1756,6 +1801,8 @@ def build_payload(
             "arrival": arrival_dashboard,
         }
 
+        if pending:
+            show_pending_actuals(dashboards)
         return {
             "meta": {
                 "workbook": normalize_path_display(leads_path),
@@ -1765,7 +1812,8 @@ def build_payload(
                 "generatedAt": datetime.now().isoformat(timespec="seconds"),
                 "workbookModifiedAt": datetime.fromtimestamp(leads_path.stat().st_mtime).isoformat(timespec="seconds"),
                 "reportDate": report_date.isoformat(),
-                "reportDateLabel": report_date.isoformat(),
+                "reportDateLabel": f"{report_date.year} 年 {report_date.month} 月待更新" if pending else report_date.isoformat(),
+                **({"blankMonth": True, "blankMonthReason": "本月实绩待更新。"} if pending else {}),
                 "dataRangeStart": data_dates[0].isoformat() if data_dates else None,
                 "dataRangeEnd": data_dates[-1].isoformat() if data_dates else None,
             },
@@ -1834,6 +1882,7 @@ def build_run_summary(
         "generatedAt": datetime.now().isoformat(timespec="seconds"),
         "reportDate": meta.get("reportDate"),
         "reportDateLabel": meta.get("reportDateLabel"),
+        **({"blankMonth": True} if meta.get("blankMonth") else {}),
         "inputs": {
             "workbook": normalize_path_display(leads_path),
             "workbookName": leads_path.name,
@@ -1852,7 +1901,7 @@ def build_run_summary(
             "sheetCount": analysis.get("sheetCount", 0),
             "issueCount": len(issues),
         },
-        "warnings": [
+        "warnings": ([meta["blankMonthReason"]] if meta.get("blankMonthReason") else []) + [
             issue.get("summary")
             for issue in issues
             if isinstance(issue, dict) and issue.get("summary")
@@ -1878,6 +1927,10 @@ def write_monthly_archive(
     archive_dashboard_path = archive_dir / "dashboard.json"
     archive_summary_path = archive_dir / "dashboard.summary.json"
     archive_dir.mkdir(parents=True, exist_ok=True)
+    if meta.get("blankMonth") and archive_dashboard_path.exists():
+        existing = read_json_file(archive_dashboard_path) or {}
+        if not existing.get("meta", {}).get("blankMonth"):
+            raise ValueError(f"{report_month} 已有实绩，不能用待更新页面覆盖。")
 
     archive_dashboard_changed, archive_dashboard_existing = write_json_if_changed(
         archive_dashboard_path,
@@ -1909,6 +1962,7 @@ def write_monthly_archive(
             "dashboardPath": build_docs_data_url(archive_dashboard_path, docs_root=docs_root),
             "summaryPath": build_docs_data_url(archive_summary_path, docs_root=docs_root),
             "generatedAt": archive_summary.get("generatedAt"),
+            **({"blankMonth": True, "liveSourceMonth": True} if meta.get("blankMonth") else {}),
         }
     )
     month_entries.sort(key=lambda item: str(item.get("key") or ""), reverse=True)

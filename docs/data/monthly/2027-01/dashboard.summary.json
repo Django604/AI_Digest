@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2027-01-01T14:12:26",
+  "generatedAt": "2027-01-02T02:24:08",
   "reportDate": "2027-01-01",
   "reportDateLabel": "2027 年 1 月待更新",
+  "blankMonth": true,
   "inputs": {
     "workbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_xsai.xlsm",
     "workbookName": "NEV+ICE_xsai.xlsm",
-    "workbookModifiedAt": "2027-01-01T14:12:20",
+    "workbookModifiedAt": "2027-01-02T02:15:24",
     "arrivalWorkbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_ldai.xlsm",
     "arrivalWorkbookName": "NEV+ICE_ldai.xlsm",
     "arrivalWorkbookModifiedAt": "2027-01-01T14:12:24"
@@ -27,11 +28,14 @@
       "ice": 1,
       "arrival": 1
     },
-    "sheetCount": 9,
+    "sheetCount": 10,
     "issueCount": 4
   },
   "warnings": [
-    "新月份数据尚未刷新，当前为占位空白面板。"
-  ],
-  "blankMonth": true
+    "本月实绩待更新。",
+    "线索简报按底层数据重建，避免继续沿用历史模板文案。",
+    "全国来店简报与趋势基于本期、上期共 4 张来店底表聚合生成。",
+    "历史底表继续保留，页面与每日简报不再展示。",
+    "2026款探陆保留截至 2026-09-09 的历史趋势，后续数据停止更新且 2026-10 起不再展示板块。"
+  ]
 }

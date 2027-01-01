@@ -38,7 +38,9 @@ from scripts.build_dashboard import (
     load_preserved_input_modified_times,
     load_arrival_daily_sheet,
     load_nev_daily,
+    load_nev_targets,
     load_valid_leads_monthly_targets,
+    resolve_nev_target_sheet,
     resolve_new_pathfinder_targets,
     validate_report_date_cell,
     validate_sheet_headers,
@@ -328,7 +330,7 @@ class BuildDashboardPayloadTests(unittest.TestCase):
         self.assertEqual(sections_by_kind["nev"]["title"], "NEV新增线索")
         self.assertTrue(
             sections_by_kind["valid-leads"]["lines"][0].endswith(
-                "（目标取值为7月BSC指标）"
+                "（目标取值为CCL输入的管控目标7月值）"
             )
         )
         self.assertNotIn("note", sections_by_kind["valid-leads"])
@@ -658,6 +660,76 @@ class BuildDashboardPayloadTests(unittest.TestCase):
 
 
 class BuildDashboardValidationTests(unittest.TestCase):
+    def test_nev_target_sheet_follows_report_year_and_supports_legacy_books(self) -> None:
+        book = Workbook()
+        legacy = book.active
+        legacy.title = "目标竖版"
+        legacy["C2"] = "合计"
+        dec = book.create_sheet("2026年目标竖版")
+        dec["C2"] = "合计"
+        jan = book.create_sheet("2027年目标")
+        jan["D2"] = "合计"
+        jan.append([date(2027, 1, 1), "NX7", 999, 3892])
+        jan.append([date(2026, 1, 1), "NX7", 999, 123])
+        jan.append([date(2027, 2, 1), "NX7", 999, None])
+        self.assertIs(resolve_nev_target_sheet(book, 2026), dec)
+        self.assertIs(resolve_nev_target_sheet(book, 2027), jan)
+        self.assertIs(resolve_nev_target_sheet(book, 2025), legacy)
+        self.assertEqual(
+            load_nev_targets(jan, date(2027, 1, 1), date(2027, 2, 28)),
+            {"NX7": {date(2027, 1, 1): 3892}},
+        )
+        del book[legacy.title]
+        with self.assertRaisesRegex(ValueError, "2028 年 NEV 目标"):
+            resolve_nev_target_sheet(book, 2028)
+        jan["D2"] = "区域"
+        with self.assertRaisesRegex(ValueError, "2027年目标.*合计"):
+            resolve_nev_target_sheet(book, 2027)
+
+    def test_ccl_note_uses_report_month_after_actuals_arrive(self) -> None:
+        for month in (1, 2, 11):
+            day = date(2027, month, 1)
+            brief = build_valid_leads_brief(day, {day: {"validLeads": 100}}, {}, {}, 400)
+            self.assertIn("月度目标达成率 25.0%", brief["lines"][0])
+            self.assertTrue(brief["lines"][0].endswith(f"（目标取值为CCL输入的管控目标{month}月值）"))
+
+    def test_new_month_keeps_targets_until_first_actuals_arrive(self) -> None:
+        day = date(2027, 1, 1)
+        targets = {model: {date(2027, 1, d): 10 for d in range(1, 32)} for _, _, model in NEV_CORE_MODELS}
+        with (
+            patch("scripts.build_dashboard.load_valid_leads_monthly_targets", return_value={(2027, 1): 568408}),
+            patch("scripts.build_dashboard.load_nev_targets", return_value=targets),
+            patch("scripts.build_dashboard.load_nev_daily", return_value={}),
+            patch("scripts.build_dashboard.load_ice_daily", return_value={}),
+            patch("scripts.build_dashboard.load_arrival_daily_sheet", return_value={}),
+        ):
+            pending = build_payload(LEADS_BOOK, ARRIVAL_BOOK, day)
+        self.assertTrue(pending["meta"]["blankMonth"])
+        self.assertIsNone(pending["meta"]["dataRangeEnd"])
+        dashboards = pending["dashboards"]
+        text = dashboards["brief"]["briefing"]["generatedText"]
+        self.assertIn("本月目标 568,408，实绩待更新（目标取值为CCL输入的管控目标1月值）", text)
+        self.assertIn("本月目标 1,550，实绩待更新", text)
+        self.assertIn("（目标取值为GTM输入的管控目标1月值）", text)
+        self.assertNotIn("0.0%", text)
+        self.assertEqual(dashboards["nev"]["sections"][0]["trend"]["chart"]["series"]["target"], [50] * 31)
+        for dashboard in dashboards.values():
+            for section in dashboard["sections"]:
+                self.assertEqual(section["trend"]["chart"]["series"]["actual"], [None] * 31)
+        summary = build_run_summary(pending, LEADS_BOOK, ARRIVAL_BOOK, OUT_JSON, SUMMARY_JSON, True)
+        self.assertTrue(summary["blankMonth"])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            index = root / "index.json"
+            opts = dict(archive_root=root, index_path=index, docs_root=root)
+            write_monthly_archive(pending, summary, **opts)
+            self.assertTrue(json.loads(index.read_text(encoding="utf-8"))["months"][0]["blankMonth"])
+            actual = {"meta": {"reportDate": day.isoformat()}}
+            write_monthly_archive(actual, {"reportDate": day.isoformat()}, **opts)
+            self.assertNotIn("blankMonth", json.loads(index.read_text(encoding="utf-8"))["months"][0])
+            with self.assertRaisesRegex(ValueError, "已有实绩"):
+                write_monthly_archive(pending, summary, **opts)
+
     def test_valid_leads_monthly_targets_load_from_versioned_config(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             config_path = Path(temporary_directory) / "dashboard_targets.json"
@@ -710,7 +782,7 @@ class BuildDashboardValidationTests(unittest.TestCase):
         self.assertEqual(items["环比"], "4.4%")
         self.assertEqual(
             brief["lines"],
-            ["累计实绩 334,131，月度目标达成率 50.0%；同比 11.4%，环比 4.4%（目标取值为7月BSC指标）"],
+            ["累计实绩 334,131，月度目标达成率 50.0%；同比 11.4%，环比 4.4%（目标取值为CCL输入的管控目标7月值）"],
         )
 
     def test_valid_leads_brief_mom_matches_trend_for_month_to_date_period(self) -> None:

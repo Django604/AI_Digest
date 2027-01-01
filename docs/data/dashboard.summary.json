@@ -1,11 +1,12 @@
 {
-  "generatedAt": "2027-01-01T14:12:26",
-  "reportDate": "2026-12-31",
-  "reportDateLabel": "2026-12-31",
+  "generatedAt": "2027-01-02T02:24:08",
+  "reportDate": "2027-01-01",
+  "reportDateLabel": "2027 年 1 月待更新",
+  "blankMonth": true,
   "inputs": {
     "workbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_xsai.xlsm",
     "workbookName": "NEV+ICE_xsai.xlsm",
-    "workbookModifiedAt": "2027-01-01T14:12:20",
+    "workbookModifiedAt": "2027-01-02T02:15:24",
     "arrivalWorkbook": "D:/WorkCode/AI_Digest/data/source/NEV+ICE_ldai.xlsm",
     "arrivalWorkbookName": "NEV+ICE_ldai.xlsm",
     "arrivalWorkbookModifiedAt": "2027-01-01T14:12:24"
@@ -17,9 +18,9 @@
     "dashboardStatus": "updated",
     "summaryJson": "D:/WorkCode/AI_Digest/docs/data/dashboard.summary.json",
     "summaryJsonName": "dashboard.summary.json",
-    "archiveMonth": "2026-12",
-    "archiveDashboardJson": "./data/monthly/2026-12/dashboard.json",
-    "archiveSummaryJson": "./data/monthly/2026-12/dashboard.summary.json",
+    "archiveMonth": "2027-01",
+    "archiveDashboardJson": "./data/monthly/2027-01/dashboard.json",
+    "archiveSummaryJson": "./data/monthly/2027-01/dashboard.summary.json",
     "archiveIndexJson": "./data/monthly/index.json",
     "archiveDashboardChanged": true,
     "archiveSummaryChanged": true,
@@ -34,10 +35,11 @@
       "ice": 1,
       "arrival": 1
     },
-    "sheetCount": 9,
+    "sheetCount": 10,
     "issueCount": 4
   },
   "warnings": [
+    "本月实绩待更新。",
     "线索简报按底层数据重建，避免继续沿用历史模板文案。",
     "全国来店简报与趋势基于本期、上期共 4 张来店底表聚合生成。",
     "历史底表继续保留，页面与每日简报不再展示。",

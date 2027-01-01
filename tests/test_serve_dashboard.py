@@ -124,6 +124,14 @@ class ServeDashboardTests(unittest.TestCase):
         self.assertEqual(snapshot["status"], "busy")
         self.assertIn("检测到已有更新任务正在执行", snapshot["message"])
 
+    def test_pending_month_does_not_skip_the_first_refresh(self) -> None:
+        pending = {"reportDate": "2027-01-01", "blankMonth": True}
+        with (
+            patch.object(serve_dashboard, "load_json_payload", return_value=pending),
+            patch.object(serve_dashboard, "summary_inputs_match_current_sources", return_value=True),
+        ):
+            self.assertIsNone(serve_dashboard.build_current_dashboard_result(serve_dashboard.date(2027, 1, 1)))
+
     def test_update_task_manager_skips_fetch_when_dashboard_is_current(self) -> None:
         lock_path = self.create_lock_path()
         leads_path = self.create_source_file(lock_path.parent, "NEV+ICE_xsai.xlsm", "leads")

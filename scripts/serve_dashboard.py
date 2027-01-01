@@ -107,7 +107,7 @@ def build_current_dashboard_result(business_date: date) -> dict[str, object] | N
 
     current_report_date = str(summary.get("reportDate") or "").strip()
     expected_report_date = format_business_date(business_date)
-    if current_report_date != expected_report_date:
+    if summary.get("blankMonth") or current_report_date != expected_report_date:
         return None
 
     if not summary_inputs_match_current_sources(summary):

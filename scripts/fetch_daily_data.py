@@ -443,6 +443,8 @@ def rebuild_dashboard(
     docs_root: Path = DOCS_DIR,
 ) -> dict[str, str | bool]:
     payload = build_payload(leads_path, arrival_path, report_date_override=business_date)
+    if payload.get("meta", {}).get("blankMonth"):
+        raise ValueError(f"{business_date} 暂无本月实绩，已停止自动发布。")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     changed, existing_payload = write_json_if_changed(
         out_path,

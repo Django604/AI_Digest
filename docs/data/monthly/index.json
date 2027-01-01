@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T20:38:37",
+  "generatedAt": "2027-01-02T02:24:08",
   "latestMonth": "2027-01",
   "months": [
     {
@@ -11,9 +11,9 @@
       "reportDateLabel": "2027 年 1 月待更新",
       "dashboardPath": "./data/monthly/2027-01/dashboard.json",
       "summaryPath": "./data/monthly/2027-01/dashboard.summary.json",
-      "generatedAt": "2027-01-01T14:12:26",
-      "liveSourceMonth": true,
-      "blankMonth": true
+      "generatedAt": "2027-01-02T02:24:08",
+      "blankMonth": true,
+      "liveSourceMonth": true
     },
     {
       "key": "2026-12",
