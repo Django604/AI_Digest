@@ -1,7 +1,20 @@
 {
-  "generatedAt": "2027-01-01T14:12:26",
-  "latestMonth": "2026-12",
+  "generatedAt": "2027-01-01T20:38:37",
+  "latestMonth": "2027-01",
   "months": [
+    {
+      "key": "2027-01",
+      "year": 2027,
+      "month": 1,
+      "label": "2027 年 1 月",
+      "reportDate": "2027-01-01",
+      "reportDateLabel": "2027 年 1 月待更新",
+      "dashboardPath": "./data/monthly/2027-01/dashboard.json",
+      "summaryPath": "./data/monthly/2027-01/dashboard.summary.json",
+      "generatedAt": "2027-01-01T14:12:26",
+      "liveSourceMonth": true,
+      "blankMonth": true
+    },
     {
       "key": "2026-12",
       "year": 2026,
